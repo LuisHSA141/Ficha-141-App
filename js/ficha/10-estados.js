@@ -158,25 +158,6 @@ function keptYouWaiting(){
   music.volume=Math.max(0,music.volume*.25);
   setTimeout(()=>{sub.classList.add("out");setTimeout(()=>sub.remove(),500);snakeOn=false;applyMusic();},5200);
 }
-// easter egg: Anima do tipo "Uma" (no assistente ou na ficha)
-const WOWOK=new Audio("sons/wowok.mp3");WOWOK.preload="auto";
-let umaOn=false;const umaPrev=new WeakMap();
-const isUma=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").trim().toLowerCase()==="uma";
-document.addEventListener("input",e=>{
-  const t=e.target;if(!t||(t.id!=="char-anima"&&t.id!=="wzAnima")) return;
-  const now=isUma(t.value),was=umaPrev.get(t)||false;umaPrev.set(t,now);
-  if(now&&!was) wowok();
-},true);
-function wowok(){
-  if(umaOn) return;umaOn=true;
-  const sub=document.createElement("div");sub.className="codec-sub uma";
-  sub.innerHTML='<span class="cs-n">UMA DESCONHECIDA</span><span class="cs-t">WOOWOOOKKKK!!!!</span>';
-  document.body.appendChild(sub);
-  const v=fxVol();if(v>0){const a=WOWOK.cloneNode();a.volume=Math.min(1,v*1.3);a.play().catch(()=>{});}
-  const prev=music.volume;music.volume=Math.max(0,prev*.25);
-  const sh=$("sheet");if(sh&&state==="sheet"){sh.classList.remove("shake");void sh.offsetWidth;sh.classList.add("shake");setTimeout(()=>sh.classList.remove("shake"),300);}
-  setTimeout(()=>{sub.classList.add("out");setTimeout(()=>sub.remove(),500);umaOn=false;applyMusic();},2400);
-}
 // ladrilhos de brasa
 $("embers").innerHTML=Array.from({length:18},()=>`<i style="left:${Math.random()*100}%;--t:${3+Math.random()*4}s;--d:${-Math.random()*6}s;--dx:${Math.round(Math.random()*120-60)}px;opacity:${.5+Math.random()*.5}"></i>`).join("");
 // lanterna do Cego

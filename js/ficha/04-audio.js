@@ -86,7 +86,8 @@ document.addEventListener("change",e=>{
   if(!c.checked&&MUS.on.size<=1){c.checked=true;sfx("errado");toast("A PLAYLIST PRECISA DE PELO MENOS UMA MÚSICA",true);return;}
   c.checked?MUS.on.add(id):MUS.on.delete(id);musSalvar();musUI();sfx("clique");
 });
-const musicTarget=()=>muted||fxOn("surdo")?0:VOL_MUSICA*vMusic*(fxOn("escondido")?.4:1)*(fxOn("inconsciente")?.45:1);
+// os estados do operador (Surdo, Escondido, Inconsciente) só mexem na música dentro da ficha
+const musicTarget=()=>{const f=k=>state==="sheet"&&fxOn(k);return muted||f("surdo")?0:VOL_MUSICA*vMusic*(f("escondido")?.4:1)*(f("inconsciente")?.45:1);};
 function fadeMusic(to,ms=1800){
   clearInterval(fadeTimer);
   const from=music.volume,steps=30;let i=0;
@@ -97,7 +98,7 @@ function fadeMusic(to,ms=1800){
   },ms/steps);
 }
 function applyMusic(){
-  if(state!=="sheet") return;
+  // vale em todo lugar: menu, configurações do menu, garagem, criação e ficha
   clearInterval(fadeTimer);music.volume=musicTarget();
   if(music.volume>0&&music.paused) music.play().catch(()=>{});
   if(music.volume===0) music.pause();
@@ -129,3 +130,12 @@ document.addEventListener("click",e=>{
   if(b&&!b.hasAttribute("data-nosfx")&&!b.hasAttribute("data-add")&&!b.disabled) sfx("clique");
 },true);
 document.addEventListener("change",e=>{if(e.target.type==="checkbox") sfx("clique");if(e.target.tagName==="SELECT") sfx("clique");});
+
+// menu inicial e garagem também têm música. O navegador só deixa tocar depois do primeiro toque/tecla,
+// então a música começa na primeira interação com a página (ou já de cara, se o navegador permitir).
+(function(){
+  const comeca=()=>{if(music.paused&&musicTarget()>0&&state!=="entering"&&state!=="booting"){music.volume=0;fadeMusic(musicTarget(),1400);}};
+  const primeira=()=>{comeca();if(!music.paused){["pointerdown","keydown"].forEach(ev=>document.removeEventListener(ev,primeira,true));}};
+  ["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,primeira,true));
+  setTimeout(()=>{const p=music.play();if(p&&p.then)p.then(()=>{music.volume=0;fadeMusic(musicTarget(),1400);}).catch(()=>{music.pause();});},600);
+})();

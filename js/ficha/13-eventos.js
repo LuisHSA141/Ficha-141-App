@@ -8,7 +8,7 @@ $("sheet").addEventListener("input",e=>{
   changedDigitando();
 });
 $("sheet").addEventListener("change",e=>{
-  const t=e.target;if(t.closest(".card.edit")||t.type==="file"||t.classList.contains("fd-ta")||t.dataset.vol||t.id==="muteToggle"||t.id==="crtToggle"||t.id==="fxVisToggle") return;
+  const t=e.target;if(t.closest(".card.edit")||t.type==="file"||t.classList.contains("fd-ta")||t.dataset.vol||t.id==="muteToggle"||t.id==="crtToggle"||t.id==="vhsToggle"||t.id==="fosToggle"||t.id==="fxVisToggle") return;
   if((t.id==="st-cols"||t.id==="st-rows")&&t.value===""){t.value=t.dataset.def;renderInv(true);}
   if((t.id==="inv-cols"||t.id==="inv-rows")&&t.value===""){t.value=t.dataset.def;renderInv(true);}
   if(t.id==="char-class") rebuildSpec();
@@ -66,7 +66,7 @@ document.addEventListener("keydown",e=>{
   else if(k==="c"&&window.CBT){CBT.toggle();}
   else if(k==="d"&&window.DADOS){DADOS.abrir();}
   else if(k==="escape"&&INV.sel){INV.sel=null;renderInv();}
-  else if(/^[1-5]$/.test(k)){sfx("clique");showTab(WIN_ORDER[+k-1]);}
+  else if(/^[1-9]$/.test(k)){const L=window.MOD?MOD.visiveis:WIN_ORDER;if(L[+k-1]){sfx("clique");showTab(L[+k-1]);}}
 });
 
 // volume

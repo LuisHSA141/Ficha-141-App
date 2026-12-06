@@ -13,6 +13,8 @@ const MOD = (() => {
     combate: { name: "COMBATE & INVENTÁRIO", icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>' },
     habilidades: { name: "HABILIDADES & TÍTULOS", icon: '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>' },
     notas: { name: "NOTAS & RP", icon: '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 15h7M9 18h4"/></svg>' },
+    // só aparece quando o operador tem veículo vinculado (garagem.js chama MOD.mostraJanela)
+    veiculos: { name: "VEÍCULOS", oculta: true, icon: '<svg viewBox="0 0 24 24"><path d="M3 15v-3l2.5-4.5h9L18 11h2.5a1.5 1.5 0 011.5 1.5V15"/><path d="M2 15h20"/><circle cx="7" cy="16.5" r="2"/><circle cx="17" cy="16.5" r="2"/><path d="M6 11h11"/></svg>' },
     arquivo: { name: "CONFIGURAÇÕES", fixa: true, icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.6 2.7 3.1-.6.9 3 2.9 1.3-.9 3 .9 3-2.9 1.3-.9 3-3.1-.6L12 21.5l-1.6-2.7-3.1.6-.9-3-2.9-1.3.9-3-.9-3 2.9-1.3.9-3 3.1.6z"/></svg>' },
   };
   const ORDER = Object.keys(WINS);
@@ -22,12 +24,15 @@ const MOD = (() => {
     combate: [["armamento", 12], ["maleta", 8], ["recursos", 4], ["equipamentos", 4], ["itens-de-bolso", 4], ["stash", 12]],
     habilidades: [["habilidades-de-raca-classe", 6], ["titulos-de-personagem", 6], ["talentos", 6], ["habilidades-unicas", 6]],
     notas: [["aparencia-personalidade", 6], ["historia-do-personagem", 6], ["aliados-sinergia", 6]],
+    veiculos: [["veiculos", 12]],
     // configurações: tamanho e posição fixos
     arquivo: [["operadores-salvos", 4], ["exportar-ficha", 4], ["carregar-ficha-de-arquivo", 4], ["audio", 6], ["musica", 6], ["visual", 6], ["atalhos", 6]],
   };
   const COLORS = ["#b3263f", "#e0a33c", "#7ed957", "#7fd8ff", "#a46ce0", "#ff7a2a", "#dddddd", "#6c6cf0"];
   const slug = t => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   let main = "principal", rail = ORDER.slice(1), locked = false;
+  const ocultas = new Set(ORDER.filter(id => WINS[id].oculta));
+  const visiveis = () => ORDER.filter(id => !ocultas.has(id));
   const boards = {}, pages = {};
   let ro = null;
 
@@ -118,10 +123,10 @@ const MOD = (() => {
   // ---------------- janelas + trilho ----------------
   // trilho fixo: todas as janelas, sempre na mesma ordem; a aberta fica destacada
   function renderRail() {
-    $("rail").innerHTML = ORDER.map((id, i) => `<button class="rail-t${id === main ? " on" : ""}" data-win="${id}" data-nosfx title="${WINS[id].name} (${i + 1})"${id === main ? ' aria-current="page"' : ""}>${WINS[id].icon}<span>${WINS[id].name}</span><em>${i + 1}</em></button>`).join("");
+    $("rail").innerHTML = visiveis().map((id, i) => `<button class="rail-t${id === main ? " on" : ""}" data-win="${id}" data-nosfx title="${WINS[id].name} (${i + 1})"${id === main ? ' aria-current="page"' : ""}>${WINS[id].icon}<span>${WINS[id].name}</span><em>${i + 1}</em></button>`).join("");
   }
   function show(id, silent) {
-    if (!WINS[id]) return;
+    if (!WINS[id] || ocultas.has(id)) return;
     if (id !== main) { main = id; rail = ORDER.filter(w => w !== main); }
     renderRail();
     ORDER.forEach(w => pages[w].classList.toggle("on", w === main));
@@ -405,7 +410,7 @@ const MOD = (() => {
         [...bd.children].filter(b => !(W.order || []).includes(b.dataset.box)).forEach(b => bd.appendChild(b));
         [...bd.children].forEach(b => { const o = (W.items || {})[b.dataset.box]; if (o) setBox(b, o); else if (!b.dataset.w) setBox(b, { w: 4 }); });
       });
-      if (L.main && WINS[L.main]) { main = L.main; rail = Array.isArray(L.rail) && L.rail.length === ORDER.length - 1 && L.rail.every(w => WINS[w] && w !== main) ? L.rail.slice() : ORDER.filter(w => w !== main); }
+      if (L.main && WINS[L.main] && !ocultas.has(L.main)) { main = L.main; rail = Array.isArray(L.rail) && L.rail.length === ORDER.length - 1 && L.rail.every(w => WINS[w] && w !== main) ? L.rail.slice() : ORDER.filter(w => w !== main); }
       locked = !!L.locked;
     } else { main = "principal"; rail = ORDER.slice(1); locked = false; }
     syncLock(); renderRail(); show(main, true);
@@ -413,6 +418,12 @@ const MOD = (() => {
   function refresh() { requestAnimationFrame(() => { relayoutAll(); show(main, true); }); }
 
   init();
-  return { show, save, load, refresh, relayout: relayoutAll, get main() { return main; } };
+  // mostra ou esconde uma janela opcional; se ela estava aberta e sumiu, volta para a Principal
+  function mostraJanela(id, sim) {
+    if (!WINS[id] || !WINS[id].oculta || ocultas.has(id) === !sim) return;
+    if (sim) ocultas.delete(id); else ocultas.add(id);
+    if (!sim && main === id) show("principal", true); else renderRail();
+  }
+  return { show, save, load, refresh, mostraJanela, relayout: relayoutAll, get main() { return main; }, get visiveis() { return visiveis(); } };
 })();
 window.MOD = MOD;

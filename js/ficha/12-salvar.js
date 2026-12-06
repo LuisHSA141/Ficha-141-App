@@ -5,6 +5,8 @@ function collect(){
   const d={version:3,inputs:{},checkboxes:{},textareas:{},selects:{},
     nationality:$("char-nationality").value,portraitSrc,backgroundUrl:$("background-url-input").value,theme:"dark",
     criticalInjuries:INJ_PARTS.filter(p=>$(p).classList.contains("injured")),
+    // resumo para o Modo Mestre (CA, iniciativa e PVon máximos são calculados, não ficam nos campos)
+    resumo:{ca:$("char-ac").textContent,ini:$("char-initiative").textContent,pvonMax:$("pvonMax").textContent},
     dynamic:{}};
   document.querySelectorAll("[data-save]").forEach(el=>{
     if(el.type==="checkbox"){if(!el.disabled||el.dataset.manual) d.checkboxes[el.id]=el.checked;}
@@ -43,6 +45,7 @@ function apply(d){
   setSel("char-race",race);rebuildSub(sub,S["char-halo"]);
   setSel("char-class2",S["char-class2"]);rebuildSpec2(S["char-spec2"]);
   for(const id in I){const el=$(id);if(el&&el.hasAttribute("data-save")) el.value=I[id];}
+  setAnima(S["char-anima"]??I["char-anima"]??"");   // fichas antigas guardavam o animal em texto ("lobo")
   refreshColetes();setSel("char-colete",S["char-colete"]);
   if($("char-colete").selectedOptions[0]?.disabled) $("char-colete").value="Nenhum";
   for(const id in C){const el=$(id);if(el&&el.type==="checkbox") el.checked=!!C[id];}
@@ -131,6 +134,9 @@ $("upload-file").onchange=e=>{
   const r=new FileReader();
   r.onload=async()=>{
     try{const d=JSON.parse(r.result);
+      const item=window.CODIGO&&CODIGO.deArquivo(d);
+      if(item){CODIGO.adicionar(item);sfx("clique");return;}
+      if(d&&d.projeto141==="veiculo"&&window.GARAGEM){if(GARAGEM.importar(d)) sfx("clique");return;}
       if(!await ask(`Carregar "${f.name}"? Tudo que está na tela será substituído.`,{top:"CARREGAR ARQUIVO",yes:"CARREGAR"})) return;
       apply(d);autosave();toast("FICHA CARREGADA DO ARQUIVO");
     }catch(err){sfx("errado");toast("ARQUIVO INVÁLIDO: "+err.message,true);}

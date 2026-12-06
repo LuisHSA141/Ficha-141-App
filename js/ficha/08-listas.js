@@ -15,7 +15,7 @@ const NOUN={weapons:"ARMA",equipment:"EQUIPAMENTO",itens:"ITEM",bolso:"ITEM DE B
 function blank(list){const o={};FIELDS[list].forEach(f=>o[f]="");if(list==="equipment"||list==="itens") o.qty="1";if(o.invW!==undefined){o.invW="1";o.invH="1";}return o;}
 
 function viewCard(list,it,i){
-  const acts=`<div class="card-a">${window.CBT?CBT.tagsItem(list,i,it):""}<button class="btn ico" data-code title="Gerar código para passar a outro jogador" data-nosfx>⧉</button><button class="btn ico" data-act="edit" title="Editar" data-nosfx>✎</button><button class="btn ico danger" data-act="del" title="Excluir" data-nosfx>×</button></div>`;
+  const acts=`<div class="card-a">${window.CBT?CBT.tagsItem(list,i,it):""}${list==="titles"||list==="talents"?"":`<button class="btn ico" data-code title="Gerar código para passar a outro jogador" data-nosfx>⧉</button>`}<button class="btn ico" data-act="edit" title="Editar" data-nosfx>✎</button><button class="btn ico danger" data-act="del" title="Excluir" data-nosfx>×</button></div>`;
   const name=esc(it.name)||`<span style="color:var(--dim2)">${NOUN[list]} SEM NOME</span>`;
   const desc=it.desc?`<p class="desc">${rtx(it.desc)}</p>`:"";
   if(list==="weapons") return ARM.view(it,i,acts,name);

@@ -15,7 +15,7 @@ const wizEl = document.createElement("div");
 wizEl.className = "wiz";
 wizEl.id = "wiz";
 wizEl.innerHTML = `<div class="wiz-in"><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
-  <div class="wiz-top"><div id="wzTag">141 // CRIAÇÃO DE OPERADOR</div><div><i class="dot"></i> <span id="wzCount">ETAPA 01</span></div></div>
+  <div class="wiz-top"><div id="wzTag">141 // CRIAÇÃO DE OPERADOR</div><div class="wz-tr"><button class="wz-mute" id="wzMute" title="Ligar ou desligar o som" data-nosfx>♪ SOM</button><i class="dot"></i> <span id="wzCount">ETAPA 01</span></div></div>
   <div class="wiz-steps" id="wzSteps"></div>
   <h2 id="wzTitle"></h2><div class="wiz-sub" id="wzSub"></div>
   <div class="wiz-body" id="wzBody"></div>
@@ -28,9 +28,14 @@ const fmtWhen = t => { const d = new Date(t), now = new Date(); const hm = d.toL
   return d.toDateString() === now.toDateString() ? "HOJE " + hm : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" }) + " " + hm; };
 function buildTitle() {
   const sw = document.querySelector(".start-wrap");
-  sw.innerHTML = `<div class="menu2" id="startMenu">
-      <div class="title-row"><button class="start" id="newBtn" data-nosfx>NOVO OPERADOR</button><button class="die-btn" id="rndBtn" title="d20 // operador aleatório: o dado sorteia tudo e você revisa antes de ativar" aria-label="Operador aleatório" data-nosfx><svg viewBox="0 0 32 32"><path d="M16 2.5 28 9.5v13L16 29.5 4 22.5v-13z"/><path d="M16 2.5 9.5 12h13zM9.5 12 4 22.5M22.5 12 28 22.5M9.5 12 16 23.5 22.5 12M4 22.5h24M16 23.5v6" opacity=".55"/><text x="16" y="19.6" text-anchor="middle" font-size="6.8" font-weight="bold" font-family="Courier New,monospace" fill="currentColor" stroke="none">20</text></svg></button></div>
-      <button class="start alt" id="oldBtn" data-nosfx>OPERADOR EXISTENTE</button>
+  const CHEV = '<svg class="th-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5 8 6l-5 4.5z"/></svg>';
+  const item = (id, txt, n, extra, soon) => `<div class="th-row${soon ? " soon" : ""}"><button class="start th-it" id="${id}" data-nosfx><span>${txt}</span>${soon ? '<small>EM BREVE</small>' : ""}${CHEV}<u></u></button>${extra || '<i class="th-hatch" aria-hidden="true"></i>'}<em>${n}</em></div>`;
+  sw.innerHTML = `<div class="menu2 th-list" id="startMenu">
+      ${item("newBtn", "NOVO OPERADOR", "001", `<button class="die-btn" id="rndBtn" title="d20 // operador aleatório: o dado sorteia tudo e você revisa antes de ativar" aria-label="Operador aleatório" data-nosfx><svg viewBox="0 0 32 32"><path d="M16 2.5 28 9.5v13L16 29.5 4 22.5v-13z"/><path d="M16 2.5 9.5 12h13zM9.5 12 4 22.5M22.5 12 28 22.5M9.5 12 16 23.5 22.5 12M4 22.5h24M16 23.5v6" opacity=".55"/><text x="16" y="19.6" text-anchor="middle" font-size="6.8" font-weight="bold" font-family="Courier New,monospace" fill="currentColor" stroke="none">20</text></svg></button>`)}
+      ${item("oldBtn", "OPERADOR EXISTENTE", "002")}
+      ${item("gmBtn", "MODO MESTRE", "003", '<i class="th-hatch th-lockic" aria-hidden="true"></i>')}
+      ${item("garBtn", "GARAGEM", "004")}
+      ${item("cfgBtn", "CONFIGURAÇÕES", "005")}
     </div>
     <div class="hint">↑ ↓ ESCOLHER // ENTER CONFIRMAR</div>
     <div class="load-panel hidden" id="loadPanel">
@@ -44,6 +49,11 @@ function buildTitle() {
   $("newBtn").onclick = () => { sfx("clique"); chooseNew(); };
   $("rndBtn").onclick = () => { const d = $("rndBtn"); d.classList.remove("roll"); void d.offsetWidth; d.classList.add("roll"); sfx("clique"); setTimeout(() => chooseNew(true), 650); };
   $("oldBtn").onclick = () => { sfx("abrir"); showLoad(true); };
+  $("gmBtn").onclick = () => { if (window.MESTRE) MESTRE.entrar(); };
+  $("garBtn").onclick = () => { if (window.GARAGEM) GARAGEM.abrir(); };
+  $("cfgBtn").onclick = () => abrirConfigMenu();
+  menuItens().forEach((b, i) => { b.addEventListener("focus", () => marcaMenu(i)); b.addEventListener("mouseenter", () => { if (document.activeElement !== b) b.focus({ preventScroll: true }); }); });
+  marcaMenu(0);
   $("lpBack").onclick = () => { sfx("fechar"); showLoad(false); };
   $("lpFile").querySelector("input").onchange = e => {
     const f = e.target.files[0]; if (!f) return;
@@ -51,6 +61,41 @@ function buildTitle() {
     r.onload = () => { try { const d = JSON.parse(r.result); const id = FICHAS.create(d); sfx("clique"); toast("IMPORTADO: " + FICHAS.summary(d).cod.toUpperCase()); showLoad(true, id); } catch (err) { sfx("errado"); toast("ARQUIVO INVÁLIDO: " + err.message, true); } };
     r.readAsText(f); e.target.value = "";
   };
+}
+// itens do menu principal, na ordem das setas
+const menuItens = () => ["newBtn", "oldBtn", "gmBtn", "garBtn", "cfgBtn"].map(id => $(id)).filter(Boolean);
+function marcaMenu(i) {
+  const n = menuItens().length || 1, x = $("thIdx"), bar = $("thBar");
+  if (x) x.textContent = String(i + 1).padStart(2, "0") + "/" + String(n).padStart(2, "0");
+  if (bar) bar.style.width = ((i + 1) / n * 100) + "%";
+}
+// configurações direto do menu: as caixas de Áudio, Música, Visual e Atalhos vêm emprestadas da ficha
+function abrirConfigMenu() {
+  let m = $("tsCfg");
+  if (!m) {
+    m = document.createElement("div"); m.className = "modal ts-cfg"; m.id = "tsCfg";
+    m.innerHTML = `<div class="modal-box ts-cfg-box"><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+      <div class="inter-top"><span>⚙ CONFIGURAÇÕES</span><button class="fx-close" data-cx aria-label="Fechar" data-nosfx>×</button></div>
+      <div class="ts-cfg-grid" id="tsCfgGrid"></div>
+      <div class="modal-acts"><button class="btn acc" data-cx data-nosfx>FECHAR</button></div></div>`;
+    document.body.appendChild(m);
+    m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-cx]")) fechaConfigMenu(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && m.classList.contains("show")) { e.stopImmediatePropagation(); fechaConfigMenu(); } }, true);
+  }
+  const g = $("tsCfgGrid");
+  CFG_EMPRESTADAS = ["audio", "musica", "visual", "atalhos"].map(k => document.querySelector(`.board [data-box="${k}"]`)).filter(Boolean)
+    .map(b => { const r = { b, pai: b.parentNode, prox: b.nextSibling }; g.appendChild(b); return r; });
+  m.classList.add("show"); sfx("abrir");
+  setTimeout(() => { const f = m.querySelector("[data-cx]"); if (f) f.focus(); }, 30);
+}
+let CFG_EMPRESTADAS = [];
+function fechaConfigMenu() {
+  const m = $("tsCfg"); if (!m || !m.classList.contains("show")) return;
+  CFG_EMPRESTADAS.slice().reverse().forEach(r => r.pai.insertBefore(r.b, r.prox));
+  CFG_EMPRESTADAS = [];
+  m.classList.remove("show"); sfx("fechar");
+  if (window.MOD && MOD.relayout) MOD.relayout();
+  const c = $("cfgBtn"); if (c) c.focus();
 }
 function openFicha(id) {
   const d = FICHAS.get(id);
@@ -62,6 +107,7 @@ function showLoad(on, focusId) {
   $("startMenu").classList.toggle("hidden", on);
   document.querySelector(".hint").classList.toggle("hidden", on);
   $("loadPanel").classList.toggle("hidden", !on);
+  document.querySelector(".th-menu").classList.toggle("lp-on", on);
   if (!on) { $("newBtn").focus(); return; }
   const L = FICHAS.list();
   $("lpHead").textContent = `// OPERADORES SALVOS // ${L.length}`;
@@ -101,7 +147,7 @@ function randomW() {
   const r = RACES[w.race];
   if (r.subs) w.sub = pick(Object.keys(r.subs));
   const sb = subOf(); if (sb && sb.halos) w.halo = pick(Object.keys(sb.halos));
-  if (sb && sb.animaType) w.anima = pick(["Lobo", "Coruja", "Raposa", "Tubarão", "Urso", "Gato", "Serpente", "Corvo"]);
+  if (sb && sb.animaType) w.anima = pick(Object.keys(ANIMAS));
   w.cls = pick(Object.keys(CLASSES)); w.spec = pick(specKeys(w.cls));
   w.level = 1 + Math.floor(Math.random() * 10);
   if (w.level >= MULTI_MIN_LEVEL && Math.random() < .4) {
@@ -138,7 +184,7 @@ function goTitle(openList) {
   if (state !== "sheet") return;
   autosave(); state = "entering"; sfx("fechar");
   if ($("fxPanel").classList.contains("show")) $("fxPanel").classList.remove("show");
-  fadeMusic(0, 900);
+  // a música continua no menu (só some o efeito dos estados do operador, como Surdo)
   const troca = () => {
     $("sheet").classList.remove("show"); $("dock").classList.remove("show");
     $("titleScreen").style.display = ""; document.body.classList.add("title-on", "locked");
@@ -160,8 +206,11 @@ document.addEventListener("keydown", e => {
   const k = e.key;
   if (state === "title") {
     const panel = !$("loadPanel").classList.contains("hidden");
-    const items = panel ? [...document.querySelectorAll("#loadPanel .lp-it,#loadPanel .lp-a,#lpBack")] : [$("newBtn"), $("rndBtn"), $("oldBtn")];
+    if (($("tsCfg") && $("tsCfg").classList.contains("show")) || ($("gmPin") && $("gmPin").classList.contains("show")) || (window.GARAGEM && GARAGEM.aberta) || (window.MESTRE_PAINEL && MESTRE_PAINEL.aberto)) return;
+    const items = panel ? [...document.querySelectorAll("#loadPanel .lp-it,#loadPanel .lp-a,#lpBack")] : menuItens();
     const i = items.indexOf(document.activeElement);
+    if (!panel && k === "ArrowRight" && document.activeElement === $("newBtn")) { e.preventDefault(); $("rndBtn").focus(); sfx("hover"); return; }
+    if (!panel && k === "ArrowLeft" && document.activeElement === $("rndBtn")) { e.preventDefault(); $("newBtn").focus(); sfx("hover"); return; }
     if (k === "ArrowDown" || k === "ArrowUp") { e.preventDefault(); const n = items[(i + (k === "ArrowDown" ? 1 : items.length - 1)) % items.length]; n.focus(); sfx("hover"); }
     else if (k === "Enter" && i < 0) { e.preventDefault(); items[0].click(); }
     else if (k === "Escape" && panel) { $("lpBack").click(); }
@@ -202,25 +251,29 @@ function openWizard(preset, st) {
     $("titleScreen").style.display = "none";
     document.body.classList.remove("title-on");
     wizEl.classList.remove("small"); wizEl.classList.add("show");
-    state = "wizard"; renderStep(); wizEl.scrollTop = 0;
+    state = "wizard"; renderStep(); wizMuteSafe(); wizEl.scrollTop = 0;
     if (preset) wzMsg("OPERADOR SORTEADO // VOLTE NAS ETAPAS PARA AJUSTAR O QUE QUISER");
     veil(false, () => {});
   });
 }
+function wizMuteSafe() { try { wzMuteUI(); } catch (e) {} }
+function wzMuteUI() { const b = $("wzMute"); if (b) { b.textContent = muted ? "♪ MUDO" : "♪ SOM"; b.classList.toggle("off", muted); } }
+$("wzMute").onclick = () => { toggleMute(); wzMuteUI(); sfx("clique"); };
 function wzMsg(t, err) { const m = $("wzMsg"); m.textContent = t || ""; m.classList.toggle("err", !!err); }
 
 // ---------------- regras auxiliares ----------------
 const raceOf = () => RACES[W.race];
 const subOf = () => (raceOf() && raceOf().subs) ? raceOf().subs[W.sub] : null;
 const haloOf = () => (subOf() && subOf().halos) ? subOf().halos[W.halo] : null;
+const animaOf = () => (subOf() && subOf().animaType && W.anima) ? ANIMAS[W.anima] || null : null;
 function racePickSlots() {
-  const slots = [], r = raceOf(), s = subOf(), h = haloOf();
-  [r, s, h].forEach((src, si) => { const a = src && (src.asi || (src.pick ? { pick: src.pick } : null)); if (a && a.pick) a.pick.forEach((p, i) => slots.push({ key: si + "-" + i, n: p.n, of: p.of, from: si === 0 ? W.race : si === 1 ? W.sub : "Auréola " + W.halo })); });
+  const slots = [], r = raceOf(), s = subOf(), h = haloOf(), an = animaOf();
+  [r, s, h, an].forEach((src, si) => { const a = src && (src.asi || (src.pick ? { pick: src.pick } : null)); if (a && a.pick) a.pick.forEach((p, i) => slots.push({ key: si + "-" + i, n: p.n, of: p.of, from: si === 0 ? W.race : si === 1 ? W.sub : si === 2 ? "Auréola " + W.halo : W.anima })); });
   return slots;
 }
 function raceBonus() {
   const b = { FOR: 0, DEX: 0, CON: 0, INT: 0, SAB: 0, CHA: 0 }, r = raceOf(), s = subOf();
-  [r, s].forEach(src => { if (src && src.asi && src.asi.fixed) for (const k in src.asi.fixed) b[k] += src.asi.fixed[k]; });
+  [r, s, animaOf()].forEach(src => { if (src && src.asi && src.asi.fixed) for (const k in src.asi.fixed) b[k] += src.asi.fixed[k]; });
   racePickSlots().forEach(sl => { const a = W.picks[sl.key]; if (a) b[a] += sl.n; });
   if (r && r.asi && r.asi.free) W.free.forEach(a => b[a] += 1);
   return b;
@@ -236,7 +289,7 @@ function finalScores() {
 }
 const asiCount = lvl => ASI_LEVELS.filter(l => l <= lvl).length;
 const profFor = lvl => Math.floor((lvl - 1) / 4) + 2;
-function autoSkillsW() { const r = raceOf(), s = subOf(); return [...((r && r.auto) || []), ...((s && s.auto) || [])]; }
+function autoSkillsW() { const r = raceOf(), s = subOf(), an = animaOf(); return [...new Set([...((r && r.auto) || []), ...((s && s.auto) || []), ...((an && an.auto) || [])])]; }
 function raceSkillCount() { const r = raceOf(), s = subOf(); return ((r && r.skillChoice) || 0) + ((s && s.skillChoice) || 0); }
 function raceTalentCount() { const r = raceOf(), s = subOf(); return ((r && r.talent) || 0) + ((s && s.talent) || 0); }
 function lvlSplit() { const l2 = W.multi ? Math.max(1, Math.min(W.level - (MULTI_MIN_LEVEL - 1), W.lvl2)) : 0; return { l1: W.level - l2, l2 }; }
@@ -273,24 +326,33 @@ R.race = () => {
   }
   const s = subOf();
   if (s && s.halos) h += `<div class="wz-sec"><span class="lbl">Cor da auréola</span><div class="cards-pick">` + Object.keys(s.halos).map(k => pickCard(k, W.halo === k, k.toUpperCase(), `<small>${esc(s.halos[k].desc)}</small>`, 'data-g="halo"')).join("") + `</div></div>`;
-  if (s && s.animaType) h += `<div class="wz-sec"><label><span class="lbl">Tipo de Anima (animal)</span><input class="in" id="wzAnima" value="${esc(W.anima)}" placeholder="ex.: lobo, coruja, tubarão..."></label><p class="note">${esc(s.asiNote || "")}</p></div>`;
-  if (r) h += `<div class="preview"><b>TRAÇOS</b><br>${featList(r.features)}${s ? "<br>" + featList(s.features) : ""}</div>`;
+  if (s && s.animaType) {
+    const card = ([k, a]) => {
+      const asi = Object.entries((a.asi && a.asi.fixed) || {}).map(([x, n]) => `+${n} ${ABR[x]}`).concat(((a.asi && a.asi.pick) || []).map(p => `+${p.n} ${p.of.map(x => ABR[x]).join("/")}`)).join(" ");
+      return pickCard(k, W.anima === k, k.toUpperCase(), `<small>${esc(a.animal.toUpperCase())} // ${asi}${a.speed ? " // DESLOC. " + a.speed : ""}</small>`, 'data-g="anima"');
+    };
+    const grupo = (t, q) => `<span class="lbl wz-sub">${t}</span><div class="cards-pick">` + Object.entries(ANIMAS).filter(([, a]) => !!a.quimera === q).map(card).join("") + `</div>`;
+    h += `<div class="wz-sec"><span class="lbl">Tipo de Anima</span>${grupo("ANIMAS", false)}${grupo("QUIMERAS // TRAÇO FORTE COM CUSTO EMBUTIDO", true)}</div>`;
+  }
+  const an = animaOf();
+  if (r) h += `<div class="preview"><b>TRAÇOS</b><br>${featList(r.features)}${s ? "<br>" + featList(s.features) : ""}${an ? "<br>" + featList(an.features.filter(f => !/^Aumento/.test(f.name))) : ""}</div>`;
   return h;
 };
 R.race.bind = () => {
   $("wzBody").querySelectorAll("[data-g]").forEach(b => b.onclick = () => {
     const g = b.dataset.g, v = b.dataset.v; sfx("clique");
-    if (g === "race") { if (W.race !== v) { W.race = v; W.sub = ""; W.halo = ""; W.picks = {}; W.free = []; W.raceSkills = []; } }
-    if (g === "sub") { if (W.sub !== v) { W.sub = v; W.halo = ""; W.picks = {}; } }
+    if (g === "race") { if (W.race !== v) { W.race = v; W.sub = ""; W.halo = ""; W.anima = ""; W.picks = {}; W.free = []; W.raceSkills = []; } }
+    if (g === "sub") { if (W.sub !== v) { W.sub = v; W.halo = ""; W.anima = ""; W.picks = {}; } }
     if (g === "halo") { W.halo = v; W.picks = {}; }
+    if (g === "anima") { if (W.anima !== v) { W.anima = v; W.picks = {}; W.raceSkills = []; } }
     renderStep(true);
   });
-  const an = $("wzAnima"); if (an) an.oninput = () => W.anima = an.value;
 };
 R.race.ok = () => {
   if (!W.race) return "Escolha um tipo de humanidade.";
   const r = raceOf(); if (r.subs && !W.sub) return "Escolha a tipagem.";
   const s = subOf(); if (s && s.halos && !W.halo) return "Escolha a cor da auréola.";
+  if (s && s.animaType && !ANIMAS[W.anima]) return "Escolha o tipo de Anima.";
   return "";
 };
 
@@ -548,7 +610,7 @@ function finishWizard() {
   FICHAS.setCurrent(null);   // operador novo entra como ficha nova na lista
   resetForm();
   const fin = finalScores(), { l2 } = lvlSplit();
-  $("char-race").value = W.race; rebuildSub(W.sub, W.halo); $("char-anima").value = W.anima || "";
+  $("char-race").value = W.race; rebuildSub(W.sub, W.halo); setAnima(W.anima || "");
   $("char-class").value = W.cls; rebuildSpec(W.spec);
   $("char-level").value = W.level;
   if (W.multi) { $("char-multi").checked = true; $("char-class2").value = W.cls2; rebuildSpec2(W.spec2); $("char-lvl2").value = l2; }

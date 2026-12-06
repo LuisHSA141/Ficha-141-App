@@ -12,7 +12,7 @@ if (!["android", "ios"].includes(plat)) { console.error("uso: node scripts/prepa
 const APP = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RAIZ = join(APP, "..");
 const WWW = join(APP, "www");
-const FORA = new Set(["app", ".github", ".git", "node_modules", ".vercel", "sw.js"]);
+const FORA = new Set(["app", "pc", ".github", ".git", "node_modules", ".vercel", "sw.js"]);
 const run = cmd => { console.log("\n> " + cmd); execSync(cmd, { cwd: APP, stdio: "inherit" }); };
 
 rmSync(WWW, { recursive: true, force: true }); mkdirSync(WWW);

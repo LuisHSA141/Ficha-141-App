@@ -1,0 +1,44 @@
+{
+  "name": "ficha141",
+  "productName": "Ficha 141",
+  "version": "8.6.0",
+  "description": "Ficha de Operador do Projeto 1.4.1 (versão para PC)",
+  "main": "main.js",
+  "author": "Projeto 1.4.1",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "br.projeto141.ficha",
+    "productName": "Ficha 141",
+    "files": [
+      "main.js",
+      "package.json",
+      "site/**/*"
+    ],
+    "win": {
+      "icon": "icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Ficha 141"
+    },
+    "portable": {
+      "artifactName": "Ficha141-portatil.exe"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  }
+}

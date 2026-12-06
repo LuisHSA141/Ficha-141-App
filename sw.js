@@ -1,7 +1,7 @@
 // 141 // service worker: deixa a ficha funcionar sem internet depois da primeira visita.
 // HTML e JS se atualizam sozinhos (a versão nova aparece na abertura seguinte).
 // Ao trocar sons ou imagens, mude VERSAO para os aparelhos baixarem tudo de novo.
-const VERSAO = "ficha141-v6.6-teste";
+const VERSAO = "ficha141-v8.6-teste";
 const ARQUIVOS = [
   "./",
   "index.html",
@@ -31,6 +31,7 @@ const ARQUIVOS = [
   "js/modulos/equip-catalogo-ui.js",
   "js/modulos/interludio.js",
   "js/modulos/codigo.js",
+  "js/modulos/titulos-catalogo.js",
   "js/modulos/fundos-musica.js",
   "js/modulos/ecg.js",
   "armas/aa-12.webp",
@@ -162,8 +163,13 @@ const ARQUIVOS = [
   "armas/winchester-1887.webp",
   "js/catalogos/regras-base.js",
   "js/catalogos/livro.js",
+  "js/catalogos/veiculos-catalogo.js",
+  "js/catalogos/mestre-dados.js",
   "js/modulos/janelas.js",
   "js/modulos/criacao.js",
+  "js/modulos/mestre.js",
+  "js/modulos/garagem.js",
+  "js/modulos/mestre-painel.js",
   "js/modulos/combate.js",
   "js/modulos/bandeja-dados.js",
   "js/nucleo/csel.js",
@@ -177,7 +183,6 @@ const ARQUIVOS = [
   "sons/alerta.mp3",
   "sons/clicar%201.mp3",
   "sons/kept-you-waiting.mp3",
-  "sons/wowok.mp3",
   "sons/musicas/Pense.mp3",
   "icones/agarrado.svg",
   "icones/alerta.png",

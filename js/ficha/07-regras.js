@@ -17,7 +17,8 @@ function rebuildSpec2(keep){
 function raceData(){
   const r=RACES[$("char-race").value]||RACES.Humano,sub=r.subs?r.subs[$("char-subtype").value]:null;
   const halo=sub&&sub.halos?sub.halos[$("char-halo").value]:null;
-  return {r,sub,halo,name:$("char-race").value,subName:sub?$("char-subtype").value:"",haloName:halo?$("char-halo").value:""};
+  const animaName=sub&&sub.animaType?animaTipo($("char-anima").value):"",anima=animaName?ANIMAS[animaName]:null;
+  return {r,sub,halo,anima,animaName,name:$("char-race").value,subName:sub?$("char-subtype").value:"",haloName:halo?$("char-halo").value:""};
 }
 function rebuildSub(keep,keepHalo){
   const r=RACES[$("char-race").value]||RACES.Humano,keys=Object.keys(r.subs||{});
@@ -34,8 +35,15 @@ function rebuildHalo(keep){
   fillSelect("char-halo",keys);
   if(keys.includes(cur)) $("char-halo").value=cur;
   $("animaWrap").classList.toggle("hidden",!(sub&&sub.animaType));
+  // tipo de Anima: lista do documento; um texto antigo ("lobo", "gato"...) vira o tipo equivalente
+  const an=$("char-anima");
+  if(an&&an.tagName==="SELECT"&&!an.options.length){
+    const og=(t,q)=>`<optgroup label="${t}">`+Object.entries(ANIMAS).filter(([,a])=>a.quimera===q).map(([k,a])=>`<option value="${esc(k)}">${esc(k)} (${esc(a.animal)})</option>`).join("")+"</optgroup>";
+    an.innerHTML='<option value="">-- escolha o tipo --</option>'+og("ANIMAS",false)+og("QUIMERAS",true);
+  }
 }
-function raceSpeed(){const {r,sub}=raceData();return (sub&&sub.speed)||r.speed||"9m";}
+function setAnima(v){const an=$("char-anima");if(an) an.value=animaTipo(v);}
+function raceSpeed(){const {r,sub,anima}=raceData();return (anima&&anima.speed)||(sub&&sub.speed)||r.speed||"9m";}
 // níveis: total, especialização 1 e 2 (classe dupla a partir do 5º nível)
 function lvlInfo(){
   const total=Math.max(1,Math.min(20,Math.round(num("char-level",1))));
@@ -99,7 +107,7 @@ function updateSaves(mods,prof){
 }
 
 function autoSkills(){
-  const {r,sub}=raceData(),out=[...(r.auto||[]),...((sub&&sub.auto)||[])];
+  const {r,sub,anima}=raceData(),out=[...(r.auto||[]),...((sub&&sub.auto)||[]),...((anima&&anima.auto)||[])];
   return out;
 }
 function updateSkills(mods,prof){
@@ -119,7 +127,7 @@ function updateCombat(mods){
   const name=$("char-colete").value,c=COLETES[name]||COLETES.Nenhum;
   let dex=mods.DEX;if(c.maxDex!==null&&dex>c.maxDex) dex=c.maxDex;
   const base=c.addDex?c.ac+dex:c.ac;
-  const RD=raceData(),raceAc=(RD.sub&&RD.sub.ac)||0;
+  const RD=raceData(),raceAc=((RD.sub&&RD.sub.ac)||0)+((RD.anima&&RD.anima.ac)||0);
   const ac=base+num("ac-bonus-shield")+num("ac-bonus-other")+raceAc;
   $("char-ac").textContent=ac;
   const haloDis=RD.sub&&RD.sub.stealthDis&&!(RD.halo&&RD.halo.noStealthDis);
@@ -137,7 +145,7 @@ function updateCombat(mods){
   // Livro: base 4, +1 nos níveis 3/6/9/15 e +2 no 12. O modificador de Força só paga P.E. de ARMAS.
   const peBase=peBaseFor(lvl),peStr=Math.max(0,mods.FOR),peMax=peBase+num("pe-bonus");
   $("pe-base").textContent=peBase;$("pe-str").textContent=fmt(peStr);
-  const cgBase=8+mods.FOR*2;$("cg-base").textContent=cgBase;
+  const RDc=raceData(),cgBase=8+mods.FOR*2+((RDc.anima&&RDc.anima.carga)||0);$("cg-base").textContent=cgBase;
   return {ac,ini,peMax,peStr,cgMax:cgBase+num("carga-bonus"),spd:$("char-speed").value||"--"};
 }
 
@@ -214,6 +222,7 @@ function featOriginal(key){
   if(p[0]==="spec"){const f=((SPEC_BOOK[p[1]]||{})[p[2]]||{feats:[]}).feats.find(x=>x.name===p[3]);return f?f.desc:"";}
   if(p[0]==="classe"){const f=passivesOf(p[1]).find(x=>x.name===p[2]);return f?f.desc:"";}
   if(p[0]==="raca"){
+    if(p[1]==="anima"){const a=ANIMAS[p[2]],f=a&&a.features.find(x=>x.name===p[3]);return f?f.desc:"";}
     if(p[1]==="halo"){for(const r of Object.values(RACES)) for(const sb of Object.values(r.subs||{})) if(sb.halos&&sb.halos[p[2]]) return sb.halos[p[2]].desc;return "";}
     const r=RACES[p[1]]||Object.values(RACES).map(x=>(x.subs||{})[p[1]]).find(Boolean);const f=r&&r.features.find(x=>x.name===p[2]);return f?f.desc:"";
   }
@@ -264,7 +273,10 @@ function updateFeatures(force){
   let rf=RD.r.features.map(f=>featHTML(f,"race",false,"",`raca|${RD.name}|${f.name}`)).join("");
   if(RD.sub) rf+=RD.sub.features.map(f=>featHTML(f,"mut",false,"",`raca|${RD.subName}|${f.name}`)).join("");
   if(RD.halo) rf+=featHTML({name:"Auréola "+RD.haloName,desc:RD.halo.desc},"mut",false,"",`raca|halo|${RD.haloName}`);
-  const an=$("char-anima").value.trim();if(RD.sub&&RD.sub.animaType&&an) rf+=featHTML({name:"Anima: "+an,desc:"Bônus de atributo e traço animal definidos pelo tipo de Anima."},"mut",false);
+  if(RD.sub&&RD.sub.animaType){
+    if(RD.anima) rf+=RD.anima.features.map(f=>featHTML({name:f.name+" // "+RD.animaName.toUpperCase(),desc:f.desc},"mut",false,"",`raca|anima|${RD.animaName}|${f.name}`)).join("");
+    else rf+=featHTML({name:"Tipo de Anima",desc:"Escolha o tipo de Anima na identificação: ele define o aumento de atributo e os dois traços raciais."},"mut",true);
+  }
   h+=group(esc(`HUMANIDADE // ${RD.name.toUpperCase()}${RD.subName?" // "+RD.subName.toUpperCase():""}`),rf,"humanidade");
   const got=new Set();
   const specBlock=(c,sp,lv,first)=>{

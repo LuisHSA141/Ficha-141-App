@@ -1,0 +1,68 @@
+# Gera o programa para Windows (.exe) a cada push (ou pelo botão "Run workflow" na aba Actions).
+# Saem dois arquivos em Releases > "Programa para PC": o instalador e a versão portátil (não precisa instalar).
+name: Programa para PC (EXE)
+
+on:
+  push:
+    branches: [main, master]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      # o site vai dentro do programa (pasta pc/site)
+      - name: Copiar o site
+        shell: bash
+        run: |
+          mkdir -p pc/site
+          cp -r index.html manifest.webmanifest logo.png css js fundos sons icones app-icons armas pc/site/
+
+      - name: Número da versão
+        shell: bash
+        working-directory: pc
+        run: npm pkg set version="8.6.${{ github.run_number }}"
+
+      - name: Instalar dependências
+        working-directory: pc
+        run: npm install --no-audit --no-fund
+
+      - name: Gerar EXE
+        working-directory: pc
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --win nsis portable --publish never
+
+      - name: Renomear
+        shell: bash
+        run: |
+          cp pc/dist/Ficha141-portatil.exe Ficha141-portatil.exe
+          cp "$(ls pc/dist/*Setup*.exe | head -n 1)" Ficha141-instalador.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ficha141-pc
+          path: |
+            Ficha141-instalador.exe
+            Ficha141-portatil.exe
+
+      - name: Publicar em Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pc-${{ github.run_number }}
+          name: Programa para PC ${{ github.run_number }}
+          body: "Ficha141-instalador.exe instala no PC e cria atalho. Ficha141-portatil.exe abre direto, sem instalar. As fichas ficam salvas no próprio PC."
+          make_latest: false
+          files: |
+            Ficha141-instalador.exe
+            Ficha141-portatil.exe

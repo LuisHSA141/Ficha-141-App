@@ -3,3 +3,6 @@ app/www/
 app/android/
 app/ios/
 .DS_Store
+pc/node_modules/
+pc/site/
+pc/dist/

@@ -19,22 +19,39 @@
 <div class="bgimg" id="bgimg"></div>
 
 <!-- ===== TELA DE INÍCIO ===== -->
-<div class="title-wrap" id="titleScreen">
+<div class="title-wrap tsh" id="titleScreen">
   <div class="ts-bg" id="tsBg" aria-hidden="true"><video id="tsVid" autoplay muted loop playsinline preload="auto" disablepictureinpicture></video><i class="ts-tint"></i></div>
   <div class="ts-tilt" id="tsTilt">
   <main class="interface">
-    <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
-    <div class="top"><div>141 // OPERATOR FILE</div><div><i class="dot"></i> SIGNAL: UNSTABLE</div></div>
-    <div class="logo-area"><img class="logo" src="logo.png" alt="Projeto 1.4.1"></div>
-    <h1>FICHA DE OPERADOR</h1>
-    <div class="sub">REGISTRO DE CAMPO // AGUARDANDO AUTENTICAÇÃO</div>
-    <div class="found" id="found">NENHUM REGISTRO LOCAL // NOVO OPERADOR</div>
-    <div class="start-wrap">
-      <button class="start" id="startBtn">START</button>
-      <div class="hint">PRESSIONE ENTER</div>
-    </div>
-    <div class="meta"><div>FILE: OPR-141 // v6.6-teste</div><div class="warn">⚠ ACESSO RESTRITO</div></div>
-    <div class="footer">PROJECT 1.4.1 // OPERATOR MODULE // ACCESS: GRANTED</div>
+    <i class="th-stripes" aria-hidden="true"></i><i class="th-grid" aria-hidden="true"></i>
+    <header class="th-top">
+      <div class="th-tag"><i class="dot"></i> 141 // OPERATOR TOOL 1.4.1<i class="th-seg"></i></div>
+      <div class="th-ticks" aria-hidden="true"><span>M1_01</span><span>M1_02</span><span class="on">M1_03</span><span>M1_04</span><i></i></div>
+      <div class="th-code"><small>SIGNAL: UNSTABLE</small><i class="th-sl" aria-hidden="true"></i><b>Æ</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L6 18M6 8v10h10"/></svg></div>
+    </header>
+    <aside class="th-rail l" aria-hidden="true"><i class="r1"></i><i class="r2"></i><i class="r3"></i><b>‹</b><i class="r2"></i><i class="r1"></i><i class="r4"></i></aside>
+    <section class="th-id">
+      <div class="th-br" aria-hidden="true">[ 0-1 ] // OPERATOR FILE</div>
+      <div class="logo-area"><img class="logo" src="logo.png" alt="Projeto 1.4.1"></div>
+      <h1>FICHA DE OPERADOR</h1>
+      <div class="sub">REGISTRO DE CAMPO // AGUARDANDO AUTENTICAÇÃO</div>
+      <div class="found" id="found">NENHUM REGISTRO LOCAL // NOVO OPERADOR</div>
+      <div class="th-chart" id="thChart" aria-hidden="true"></div>
+    </section>
+    <section class="th-menu">
+      <div class="th-mh" aria-hidden="true"><span>// MENU PRINCIPAL</span><i></i><span>[ SN-141 ]</span></div>
+      <div class="start-wrap">
+        <button class="start" id="startBtn">START</button>
+        <div class="hint">PRESSIONE ENTER</div>
+      </div>
+    </section>
+    <aside class="th-rail r" aria-hidden="true"><i class="r4"></i><i class="r1"></i><i class="r3"></i><b>›</b><i class="r3"></i><i class="r2"></i><i class="r1"></i></aside>
+    <footer class="th-bot">
+      <div class="th-count"><b id="thIdx">01/05</b><i><u id="thBar"></u></i></div>
+      <div class="meta"><div>FILE: OPR-141 // v8.6-teste</div><div class="warn">⚠ ACESSO RESTRITO</div></div>
+      <div class="th-sq" aria-hidden="true"><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i></div>
+      <div class="th-clock" id="thClock">--:-- // --/--/----</div>
+    </footer>
     <i class="ts-glare" aria-hidden="true"></i>
   </main>
   </div>
@@ -117,7 +134,7 @@
           <label class="f"><span class="lbl">Tipo de humanidade</span><select class="sel" id="char-race" data-save></select></label>
           <label class="f hidden" id="subWrap"><span class="lbl" id="subLbl">Tipagem</span><select class="sel" id="char-subtype" data-save></select></label>
           <label class="f hidden" id="haloWrap"><span class="lbl">Cor da auréola</span><select class="sel" id="char-halo" data-save></select></label>
-          <label class="f hidden" id="animaWrap"><span class="lbl">Tipo de Anima</span><input class="in" id="char-anima" data-save type="text" placeholder="ex.: lobo, coruja, tubarão..."></label>
+          <label class="f hidden" id="animaWrap"><span class="lbl">Tipo de Anima</span><select class="sel" id="char-anima" data-save></select></label>
           <div class="multi" id="multiBox">
             <label class="chk"><input type="checkbox" class="ck" id="char-multi" data-save>MULTI-ESPECIALIZAÇÃO <small style="color:var(--dim3);margin-left:4px">A PARTIR DO 5º NÍVEL</small></label>
             <div class="hidden" id="multiFields" style="margin-top:12px">
@@ -203,14 +220,14 @@
   <!-- 02 COMBATE & INVENTÁRIO -->
   <section class="page" id="combate">
     <div class="box">
-      <div class="box-h"><span>ARMAMENTO</span><span class="add-g"><button class="add acc-add" data-arm-cat>⌖ CATÁLOGO</button><button class="add" data-add="weapons">+ ARMA EM BRANCO</button><button class="add" data-code-in title="Colar o código de um item que outro jogador mandou">⇩ CÓDIGO</button></span></div>
+      <div class="box-h"><span>ARMAMENTO</span><span class="add-g"><button class="add acc-add" data-arm-cat>⌖ CATÁLOGO</button><button class="add" data-add="weapons">+ ARMA EM BRANCO</button><button class="add" data-code-in title="Receber um item que outro jogador mandou (arquivo .json ou código)">⇩ RECEBER</button></span></div>
       <div class="cards w" id="list-weapons"></div>
       <div id="armGuia"></div>
     </div>
     <div class="grid g21" style="margin-top:16px">
       <div class="box">
         <div class="box-h"><span>MALETA</span>
-          <div class="inv-size"><button class="add" data-add="itens">+ ITEM</button><button class="add" data-code-in title="Colar o código de um item que outro jogador mandou">⇩ CÓDIGO</button>&nbsp; GRADE <input class="in" id="inv-cols" data-save data-def="10" type="number" min="1" max="24" value="10" title="Colunas">×<input class="in" id="inv-rows" data-save data-def="6" type="number" min="1" max="24" value="6" title="Linhas"></div>
+          <div class="inv-size"><button class="add" data-add="itens">+ ITEM</button><button class="add" data-code-in title="Receber um item que outro jogador mandou (arquivo .json ou código)">⇩ RECEBER</button>&nbsp; GRADE <input class="in" id="inv-cols" data-save data-def="10" type="number" min="1" max="24" value="10" title="Colunas">×<input class="in" id="inv-rows" data-save data-def="6" type="number" min="1" max="24" value="6" title="Linhas"></div>
         </div>
         <div class="cards" id="list-itens" style="margin-bottom:10px"></div>
         <div class="inv-info" id="invInfo"></div>
@@ -240,11 +257,11 @@
         </div>
 
         <div class="box">
-          <div class="box-h"><span>EQUIPAMENTOS</span><span class="add-g"><button class="add acc-add" data-eq-cat>⌖ CATÁLOGO</button><button class="add" data-add="equipment">+ EM BRANCO</button><button class="add" data-code-in title="Colar o código de um item que outro jogador mandou">⇩ CÓDIGO</button></span></div>
+          <div class="box-h"><span>EQUIPAMENTOS</span><span class="add-g"><button class="add acc-add" data-eq-cat>⌖ CATÁLOGO</button><button class="add" data-add="equipment">+ EM BRANCO</button><button class="add" data-code-in title="Receber um item que outro jogador mandou (arquivo .json ou código)">⇩ RECEBER</button></span></div>
           <div class="cards" id="list-equipment"></div>
         </div>
         <div class="box">
-          <div class="box-h"><span>ITENS DE BOLSO</span><span class="add-g"><button class="add" data-add="bolso">+ ITEM DE BOLSO</button><button class="add" data-code-in title="Colar o código de um item que outro jogador mandou">⇩ CÓDIGO</button></span></div>
+          <div class="box-h"><span>ITENS DE BOLSO</span><span class="add-g"><button class="add" data-add="bolso">+ ITEM DE BOLSO</button><button class="add" data-code-in title="Receber um item que outro jogador mandou (arquivo .json ou código)">⇩ RECEBER</button></span></div>
           <p class="note bolso-info" id="bolsoInfo"></p>
           <div class="cards" id="list-bolso"></div>
         </div>
@@ -275,15 +292,15 @@
       </div>
       <div class="col">
         <div class="box">
-          <div class="box-h"><span>TÍTULOS DE PERSONAGEM</span><span class="add-g"><button class="add" data-add="titles">+ ADICIONAR</button><button class="add" data-code-in title="Colar o código de um item que outro jogador mandou">⇩ CÓDIGO</button></span></div>
+          <div class="box-h"><span>TÍTULOS DE PERSONAGEM</span><span class="add-g"><button class="add acc-add" data-tcat="titles" data-nosfx>+ CATÁLOGO</button></span></div>
           <div class="cards" id="list-titles"></div>
         </div>
         <div class="box">
-          <div class="box-h"><span>TALENTOS</span><span class="add-g"><button class="add" data-add="talents">+ ADICIONAR</button><button class="add" data-code-in title="Colar o código de um item que outro jogador mandou">⇩ CÓDIGO</button></span></div>
+          <div class="box-h"><span>TALENTOS</span><span class="add-g"><button class="add acc-add" data-tcat="talents" data-nosfx>+ CATÁLOGO</button></span></div>
           <div class="cards" id="list-talents"></div>
         </div>
         <div class="box">
-          <div class="box-h"><span>HABILIDADES ÚNICAS</span><span class="add-g"><button class="add" data-add="traits">+ ADICIONAR</button><button class="add" data-code-in title="Colar o código de um item que outro jogador mandou">⇩ CÓDIGO</button></span></div>
+          <div class="box-h"><span>HABILIDADES ÚNICAS</span><span class="add-g"><button class="add" data-add="traits">+ ADICIONAR</button><button class="add" data-code-in title="Receber um item que outro jogador mandou (arquivo .json ou código)">⇩ RECEBER</button></span></div>
           <div class="cards" id="list-traits"></div>
         </div>
       </div>
@@ -312,6 +329,14 @@
   </section>
 
   <!-- 05 ARQUIVO -->
+  <section class="page" id="veiculos">
+    <div class="grid">
+      <div class="box">
+        <div class="box-h"><span>VEÍCULOS</span><span class="add-g"><button class="add acc-add" data-gar-abrir data-nosfx>⛟ ABRIR GARAGEM</button></span></div>
+        <div id="list-veiculos"></div>
+      </div>
+    </div>
+  </section>
   <section class="page" id="arquivo">
     <div class="grid g2">
       <div class="box">
@@ -350,6 +375,8 @@
       <div class="box">
         <div class="box-h"><span>VISUAL</span></div>
         <label class="chk f"><input type="checkbox" class="ck big" id="crtToggle" checked>EFEITO CRT (SCANLINES E RUÍDO)</label>
+        <label class="chk f"><input type="checkbox" class="ck big" id="vhsToggle">EFEITO VHS (CORES SEPARADAS E FAIXA DE TRACKING)</label>
+        <label class="chk f"><input type="checkbox" class="ck big" id="fosToggle">EFEITO MONITOR DE FÓSFORO (BRILHO, BORDAS ESCURAS E OSCILAÇÃO)</label>
         <label class="chk f"><input type="checkbox" class="ck big" id="musBgToggle" checked>FUNDO ANIMADO DE CADA MÚSICA</label>
         <span class="lbl" style="margin-top:4px">Cor da interface</span>
         <div class="themes" id="themes">
@@ -429,6 +456,8 @@
 <script src="js/catalogos/bolso-catalogo.js"></script>
 <script src="js/catalogos/equip-catalogo.js"></script>
 <script src="js/catalogos/livro.js"></script>
+<script src="js/catalogos/veiculos-catalogo.js"></script>
+<script src="js/catalogos/mestre-dados.js"></script>
 <script src="js/ficha/01-base.js"></script>
 <script src="js/ficha/02-descansos.js"></script>
 <script src="js/ficha/03-contadores.js"></script>
@@ -445,11 +474,15 @@
 <script src="js/ficha/14-inicio.js"></script>
 <script src="js/modulos/janelas.js"></script>
 <script src="js/modulos/criacao.js"></script>
+<script src="js/modulos/mestre.js"></script>
+<script src="js/modulos/garagem.js"></script>
+<script src="js/modulos/mestre-painel.js"></script>
 <script src="js/modulos/combate.js"></script>
 <script src="js/modulos/bandeja-dados.js"></script>
 <script src="js/modulos/equip-catalogo-ui.js"></script>
 <script src="js/modulos/interludio.js"></script>
 <script src="js/modulos/codigo.js"></script>
+<script src="js/modulos/titulos-catalogo.js"></script>
 <script src="js/modulos/fundos-musica.js"></script>
 <script src="js/modulos/ecg.js"></script>
 <script src="js/nucleo/csel.js"></script>

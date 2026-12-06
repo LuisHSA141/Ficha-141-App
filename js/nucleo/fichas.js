@@ -107,14 +107,15 @@ const FICHAS = (() => {
   }
 
   // ---------- exportar .json (download no navegador, compartilhar no celular) ----------
-  async function exportJSON(data, base) {
+  // op: { sufixo, desc, titulo } para reaproveitar em outros arquivos (ex.: item compartilhado)
+  async function exportJSON(data, base, op = {}) {
     const txt = JSON.stringify(data, null, 2);
-    const name = (String(base || "personagem").trim() || "personagem").replace(/\s+/g, "_").replace(/[\\/:*?"<>|]/g, "") + "-projeto141.json";
+    const name = (String(base || "personagem").trim() || "personagem").replace(/\s+/g, "_").replace(/[\\/:*?"<>|]/g, "") + (op.sufixo || "-projeto141") + ".json";
     if (FS && SHARE) {
       await FS.writeFile({ path: name, data: txt, directory: "CACHE", encoding: "utf8" });
       const { uri } = await FS.getUri({ path: name, directory: "CACHE" });
-      try { await SHARE.share({ title: name, files: [uri], dialogTitle: "Exportar ficha" }); }
-      catch (e) { if (!/cancel/i.test(String(e && e.message))) await SHARE.share({ title: name, url: uri, dialogTitle: "Exportar ficha" }).catch(() => {}); }
+      try { await SHARE.share({ title: name, files: [uri], dialogTitle: op.titulo || "Exportar ficha" }); }
+      catch (e) { if (!/cancel/i.test(String(e && e.message))) await SHARE.share({ title: name, url: uri, dialogTitle: op.titulo || "Exportar ficha" }).catch(() => {}); }
       return "share";
     }
     const file = typeof File === "function" ? new File([txt], name, { type: "application/json" }) : null;
@@ -123,7 +124,7 @@ const FICHAS = (() => {
     // Sem ela (Firefox, Safari) ou se der erro, cai no download normal.
     if (!touch && window.showSaveFilePicker) {
       try {
-        const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: "Ficha do Projeto 1.4.1", accept: { "application/json": [".json"] } }] });
+        const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: op.desc || "Ficha do Projeto 1.4.1", accept: { "application/json": [".json"] } }] });
         const w = await h.createWritable(); await w.write(new Blob([txt], { type: "application/json" })); await w.close();
         return "saved";
       } catch (e) { if (e && e.name === "AbortError") return "cancel"; }
