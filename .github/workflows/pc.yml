@@ -31,7 +31,7 @@ jobs:
       - name: Número da versão
         shell: bash
         working-directory: pc
-        run: npm pkg set version="8.6.${{ github.run_number }}"
+        run: npm pkg set version="8.7.${{ github.run_number }}"
 
       - name: Instalar dependências
         working-directory: pc
