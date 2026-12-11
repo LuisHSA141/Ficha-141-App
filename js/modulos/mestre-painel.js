@@ -1268,7 +1268,7 @@ const MESTRE_PAINEL = (() => {
     weapons: [["damage", "Dano", "ex.: 3d8 + 3"], ["dmgTipo", "Tipo de dano", "ex.: perfurante"], ["disparos", "Disparos", ""], ["range", "Alcance", "ex.: 60m"], ["pe", "P.E.", ""], ["traco", "Traço", "", 1]],
     equipment: [["tipo", "Tipo", "ex.: Lançável"], ["acao", "Ação", "ex.: Ação Bônus"], ["pe", "P.E.", ""], ["melhorias", "Melhorias", "uma por linha", 1]],
     itens: [["qty", "Quantidade", ""], ["carga", "Carga", ""]],
-    bolso: [["marca", "Marca", "ex.: Ferramenta"], ["acao", "Ação", ""], ["classe", "Classe", ""], ["melhorias", "Melhorias", "uma por linha", 1]],
+    bolso: [["marca", "Marcação", "Ferramenta, Recarga ou Especial"], ["usosMax", "Usos (se Especial)", "ex.: 3"], ["acao", "Ação", ""], ["classe", "Classe", ""], ["melhorias", "Melhorias", "uma por linha", 1]],
   };
   const itCat = l => l === "weapons" ? (typeof ARMAS_CAT !== "undefined" ? ARMAS_CAT : []) : l === "equipment" ? (typeof EQUIP_CAT !== "undefined" ? EQUIP_CAT : []) : l === "bolso" ? (typeof BOLSO_CAT !== "undefined" ? BOLSO_CAT : []) : [];
   let IED = null;   // { c (caixa sendo editada ou null), it }

@@ -5,7 +5,7 @@ const FIELDS={
   weapons:["name","tipo","damage","dmgTipo","attr","attrOpc","range","faixa","metros","disparos","municao","modos","recarga","swap","pe","slots","acc","accCustom","accMax","prof","kit","traco","local","invX","invY","invRot","invIn","penteAtual","penteMax","desc","imageSrc","acoes"],
   equipment:["name","tipo","acao","qty","qtdAtual","qtdMax","cargasAtual","cargasMax","carga","pe","veiculo","excl","desc","melhorias","acoes","local","invX","invY","invRot","invIn"],
   itens:["name","qty","carga","desc","imageSrc","acoes","invW","invH","invX","invY","invRot","invIn","local"],
-  bolso:["name","marca","acao","classe","desc","melhorias","usosAtuais","acoes"],
+  bolso:["name","marca","acao","classe","desc","melhorias","usosAtuais","usosMax","acoes"],
   titles:["name","desc","acoes"],talents:["name","desc","acoes"],traits:["name","desc","usosAtuais","usosMax","acoes"]
 };
 // Terminal de Chamada "PÁTIO": o P.E. depende do veículo registrado
@@ -30,11 +30,12 @@ function viewCard(list,it,i){
     return `<div class="card" data-list="${list}" data-i="${i}"><div class="card-b"><div class="card-h"><span class="inv-grab" title="Arraste para a maleta ou o stash">⠿</span><div class="card-n">${name}${q>1?`<small>× ${esc(it.qty)}</small>`:""}</div>${acts}</div>${chips?`<div class="wchips">${chips}</div>`:""}${st?`<div class="stats">${st}</div>`:""}${cont("qtd","UNIDADES","Voltam no descanso longo se o grupo tiver Suprimentos ou loja")}${cont("cargas","CARGAS","Voltam no descanso longo ou com uma Célula de Energia")}${desc}${mel}</div></div>`;
   }
   if(list==="bolso"){
-    const rec=it.marca==="Recarga",max=profBonus();
+    // Recarga: usos = Proef (voltam no descanso). Especial: o jogador define quantos usos o item tem.
+    const esp=it.marca==="Especial",rec=it.marca==="Recarga"||(esp&&nz(it.usosMax)>0),max=esp?nz(it.usosMax):profBonus();
     if(rec){it.usosMax=String(max);if(String(it.usosAtuais??"")===""||nz(it.usosAtuais)>max) it.usosAtuais=String(max);}
     const cur=nz(it.usosAtuais);
     const chips=[it.marca?`<b class="wt">${esc(it.marca)}</b>`:`<b class="wt dim">SEM MARCAÇÃO</b>`,it.acao?`<i class="wm">${esc(it.acao)}</i>`:"",it.classe?`<i class="wm">SÓ ${esc(it.classe)}</i>`:""].join("");
-    const usos=rec?`<div class="uses"><em>USOS</em><button class="step" data-act="dec" data-k="usosAtuais" data-nosfx>−</button><b>${cur} / ${max}</b><button class="step" data-act="inc" data-k="usosAtuais" data-nosfx>+</button><div class="pips">${Array.from({length:max},(_,k)=>`<i class="${k<cur?"":"x"}"></i>`).join("")}</div></div>`:"";
+    const usos=rec?`<div class="uses"><em>USOS</em><button class="step" data-act="dec" data-k="usosAtuais" data-nosfx>−</button><b>${cur} / ${max}</b><button class="step" data-act="inc" data-k="usosAtuais" data-nosfx>+</button>${max<=20?`<div class="pips">${Array.from({length:max},(_,k)=>`<i class="${k<cur?"":"x"}"></i>`).join("")}</div>`:""}</div>`:"";
     const mel=it.melhorias?`<details class="wdet"><summary>MELHORIAS</summary>${rtLinhas(it.melhorias)}</details>`:"";
     return `<div class="card" data-list="${list}" data-i="${i}"><div class="card-b"><div class="card-h"><div class="card-n">${name}</div>${acts}</div><div class="wchips">${chips}</div>${usos}${desc}${mel}</div></div>`;
   }
@@ -53,7 +54,7 @@ function editCard(list,it,i){
     const L=lvlInfo(),tem=c=>!c||c.split(", ").some(x=>x===L.c1||(L.multi&&x===L.c2));
     const sel=(k,opts,cur)=>`<select class="in" data-k="${k}">${opts.map(o=>`<option value="${esc(o[0])}"${o[0]===(cur||"")?" selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
     body=`${it._new?`<label><span class="lbl">Escolher do Guia dos Equipamentos</span><select class="in" data-bk="cat"><option value="">Item personalizado</option>${BOLSO_CAT.map((b,j)=>`<option value="${j}"${tem(b.classe)?"":" disabled"}>${esc(b.name)}${b.marca?" ("+b.marca+")":""}${b.classe?" // só "+esc(b.classe):""}</option>`).join("")}</select></label>`:""}
-    ${inp("name","Nome do item")}<div class="ed-g"><label><span class="lbl">Marcação</span>${sel("marca",[["","Escolha..."],["Ferramenta","Ferramenta (sem limite)"],["Recarga","Recarga (usos = Proef)"]],it.marca)}</label><label><span class="lbl">Ação</span>${sel("acao",[["",""],["Ação","Ação"],["Ação Bônus","Ação Bônus"],["Ação Livre","Ação Livre"],["Reação","Reação"]],it.acao)}</label></div>
+    ${inp("name","Nome do item")}<div class="ed-g"><label><span class="lbl">Marcação</span>${sel("marca",[["","Escolha..."],["Ferramenta","Ferramenta (sem limite)"],["Recarga","Recarga (usos = Proef)"],["Especial","Especial (você define os usos)"]],it.marca)}</label>${it.marca==="Especial"?inp("usosMax","Usos do item","number",'min="1" max="99"'):""}<label><span class="lbl">Ação</span>${sel("acao",[["",""],["Ação","Ação"],["Ação Bônus","Ação Bônus"],["Ação Livre","Ação Livre"],["Reação","Reação"]],it.acao)}</label></div>
     <label><span class="lbl">Descrição</span><textarea class="ta" data-k="desc" rows="3">${esc(it.desc)}</textarea></label>
     <label><span class="lbl">Melhorias (uma por linha)</span><textarea class="ta" data-k="melhorias" rows="2">${esc(it.melhorias)}</textarea></label>`;
   }
@@ -109,7 +110,7 @@ document.addEventListener("click",async e=>{
   else if(act==="noimg"){e.preventDefault();it.imageSrc="";renderList(l);sfx("fechar");changed();}
   else if(act==="recoil0"){it._rec=0;it._shot=false;sfx("clique");renderList(l);}
   else if(act==="dec"||act==="inc"||act==="fill"){
-    const k=b.dataset.k,mk=k.replace("Atual","Max"),cur=nz(it[k]),max=nz(it[mk]);
+    const k=b.dataset.k,mk=k==="usosAtuais"?"usosMax":k.replace("Atual","Max"),cur=nz(it[k]),max=nz(it[mk]);
     let v=cur;
     if(act==="dec"&&cur>0) v=cur-1;
     if(act==="inc"&&cur<max) v=cur+1;
@@ -122,7 +123,16 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("input",e=>{
   const f=e.target.closest("[data-k]");const card=f&&f.closest(".card.edit");if(!card) return;
-  LISTS[card.dataset.list][+card.dataset.i][f.dataset.k]=f.value;changedDigitando();
+  const it=LISTS[card.dataset.list][+card.dataset.i];it[f.dataset.k]=f.value;
+  if(card.dataset.list==="bolso"&&f.dataset.k==="usosMax") it.usosAtuais="";   // mudou o total: enche de novo
+  changedDigitando();
+});
+// item de bolso: trocar para/da marcação Especial mostra ou esconde o campo de usos
+document.addEventListener("change",e=>{
+  const f=e.target.closest('.card.edit[data-list="bolso"] [data-k="marca"]');if(!f) return;
+  const it=LISTS.bolso[+f.closest(".card.edit").dataset.i];it.marca=f.value;
+  if(f.value==="Especial"&&!(nz(it.usosMax)>0)) it.usosMax="1";
+  it.usosAtuais="";renderList("bolso");
 });
 document.addEventListener("change",e=>{
   const f=e.target.closest("[data-bk]");if(!f) return;
@@ -135,7 +145,7 @@ document.addEventListener("change",e=>{
 function bolsoInfo(){
   const el=$("bolsoInfo");if(!el) return;
   const lv=lvlInfo().total,n=2+[5,11,17].filter(x=>lv>=x).length,has=LISTS.bolso.filter(x=>!x._new).length;
-  el.innerHTML=`<b style="color:${has>n?"var(--red)":"var(--txt)"}">${has} / ${n}</b> ITENS // 2 NO 1º NÍVEL, +1 NO 5º, 11º E 17º // RECARGA: USOS = PROEF (${profBonus()}), VOLTAM NO DESCANSO // CD 12 + PROEF + ATRIBUTO`;
+  el.innerHTML=`<b style="color:${has>n?"var(--red)":"var(--txt)"}">${has} / ${n}</b> ITENS // 2 NO 1º NÍVEL, +1 NO 5º, 11º E 17º // RECARGA: USOS = PROEF (${profBonus()}), VOLTAM NO DESCANSO // ESPECIAL: USOS DEFINIDOS NO ITEM // CD 12 + PROEF + ATRIBUTO`;
 }
 document.addEventListener("keydown",e=>{
   const card=e.target.closest&&e.target.closest(".card.edit");
