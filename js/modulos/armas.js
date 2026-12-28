@@ -57,6 +57,8 @@ const ARM = (() => {
       t: () => "Conta como desarmado e não pode ser desarmada. +1 de C.A. enquanto você não empunhar outra arma." },
     manopla3: { n: "Manopla pesada", g: "branca", faixa: "corpo", base: "2d8", attr: "FOR",
       t: () => "Conta como desarmado. Exige Força 15. Rola de novo os resultados 1 e 2. Peso: -1m de Deslocamento." },
+    escudo: { n: "Escudo", g: "branca", faixa: "corpo", base: "1d8", attr: "FOR",
+      t: () => "Enquanto equipado, soma o bônus de C.A. do escudo (Leve +2, Médio e Pesado +4) contra ataques da frente, sem acumular com a cobertura do cenário. Pancada de escudo: com a sua Ação, você ataca um alvo a até 1,5m usando Força e a proficiência em Escudos. O dano é contundente e sobe no 5º e no 17º nível. Disparar uma arma com uma mão enquanto empunha o escudo é feito com Desvantagem." },
     outro: { n: "Outro / sem tipagem", g: "outro", faixa: "" }
   };
   // bônus de Precisão que dependem da situação, por tipagem
@@ -237,7 +239,7 @@ const ARM = (() => {
     const fk = w.faixa || (T && T.faixa) || "";
     if (fk && FAIXAS[fk]) {
       const F = FAIXAS[fk];
-      if (fk === "corpo") alc = N(w.metros) ? `${F.n} (${N(w.metros)}m)` : F.n;
+      if (fk === "corpo") alc = N(w.metros) ? `${F.n} (${String(N(w.metros)).replace(".", ",")}m)` : F.n;
       else { const m = Math.max(0, Math.round(((N(w.metros) || F.m) + fx.m) * fx.mMul * 10) / 10); alc = `${F.n} (${m}m)`; }
     } else if (w.range) alc = w.range;
     // recarga e troca (CD)
@@ -263,11 +265,21 @@ const ARM = (() => {
     return { T, dm, disp, alc, rec, tro, pe, fx, branca, acc: equipped(w), aljava: !!(T && T.aljava), prec, prAttr, prAttrLbl, precCond };
   }
   const pe = w => calc(w).pe;
-  // escudo escolhido na ficha: C.A., P.E. (como arma) e a Pancada com o dano do nível
-  function escudo(tipo, C = ctx()) {
-    const e = ESC[tipo]; if (!e) return null;
-    const n = 1 + ESCALA.branca.filter(l => C.lvl >= l).length, f = C.mods.FOR || 0;
-    return { tipo, ca: e.ca, pe: e.pe, dano: `${n}d${e.d}` + (f ? ` ${f > 0 ? "+" : "−"} ${Math.abs(f)}` : ""), prec: C.prof + f };
+  // escudos ficam na lista de armas: o tipo (Leve, Médio, Pesado) sai do dado da Pancada
+  const escKind = w => { const d = +((/d(\d+)/i.exec(String(w.damage || "")) || [])[1] || 0); return d === 6 ? "Leve" : d === 10 ? "Pesado" : "Médio"; };
+  // escudo equipado que vale para a C.A. (só um conta: o de maior bônus)
+  function escudoAtivo() {
+    const eq = (typeof LISTS !== "undefined" ? LISTS.weapons : []).filter(w => w.tipo === "escudo" && !w.local && !w._new);
+    if (!eq.length) return null;
+    const best = eq.map(w => { const k = escKind(w); return { tipo: k, ca: ESC[k].ca, nome: w.name || "ESCUDO" }; }).sort((x, y) => y.ca - x.ca)[0];
+    return Object.assign(best, { n: eq.length });
+  }
+  // item de arma de um escudo do catálogo (usado para converter fichas antigas)
+  function novoEscudo(k) {
+    const src = (typeof ARMAS_CAT !== "undefined" ? ARMAS_CAT : []).find(w => w.tipo === "escudo" && escKind(w) === k); if (!src) return null;
+    const it = blank("weapons");
+    ["name", "tipo", "attrOpc", "pe", "damage", "dmgTipo", "faixa", "metros", "traco", "acoes"].forEach(x => { if (src[x] != null) it[x] = String(src[x]); });
+    return it;
   }
 
   // ---------------- cartão (visualização) ----------------
@@ -455,11 +467,11 @@ const ARM = (() => {
   function catRender() {
     const L = typeof ARMAS_CAT !== "undefined" ? ARMAS_CAT : [], ORD = typeof ARMAS_CAT_ORD !== "undefined" ? ARMAS_CAT_ORD : [];
     const cats = ORD.filter(c => L.some(w => w.cat === c));
-    document.getElementById("acatTabs").innerHTML = [["", "Todas"], ...cats.map(c => [c, c])].map(([k, n]) => `<button class="acat-tab${(catQ.trim() ? k === "" : k === catSel) ? " on" : ""}" data-acat-tab="${E(k)}" data-nosfx>${E(n)} <em>${k ? L.filter(w => w.cat === k).length : L.length}</em></button>`).join("");
+    document.getElementById("acatTabs").innerHTML = [["", "Todas"], ...cats.map(c => [c, c])].map(([k, n]) => `<button class="acat-tab${(catQ.trim() ? k === "" : k === catSel) ? " on" : ""}" data-acat-tab="${E(k)}" data-nosfx>${E(n)} <em>${k ? L.filter(w => w.cat === k).length : L.filter(w => !w.extra).length}</em></button>`).join("");
     const q = norm(catQ).trim();
     // com busca, procura em todas as categorias
     const vis = L.filter(w => q ? norm(w.name + " " + w.cat + " " + (TIPOS[w.tipo] ? TIPOS[w.tipo].n : "")).includes(q) : (!catSel || w.cat === catSel));
-    document.getElementById("acatN").textContent = vis.length;
+    document.getElementById("acatN").textContent = !q && !catSel ? vis.filter(w => !w.extra).length : vis.length;
     document.getElementById("acatGrid").innerHTML = vis.map(w => {
       const T = TIPOS[w.tipo];
       return `<button class="acat-it" data-acat-id="${E(w.id)}" data-nosfx title="Adicionar ${E(w.name)}"><span class="acat-img">${w.img ? `<img src="${E(w.img)}" alt="" loading="lazy">` : "SEM IMAGEM"}</span>
@@ -479,7 +491,7 @@ const ARM = (() => {
   function catPick(id) {
     const src = (typeof ARMAS_CAT !== "undefined" ? ARMAS_CAT : []).find(w => w.id === id); if (!src) return;
     const it = blank("weapons");
-    ["name", "tipo", "attrOpc", "pe", "damage", "dmgTipo", "disparos", "municao", "modos", "faixa", "metros", "range", "recarga", "swap", "slots", "accMax", "prof", "traco"].forEach(k => { if (src[k] != null) it[k] = String(src[k]); });
+    ["name", "tipo", "attrOpc", "pe", "damage", "dmgTipo", "disparos", "municao", "modos", "faixa", "metros", "range", "recarga", "swap", "slots", "accMax", "prof", "traco", "acoes"].forEach(k => { if (src[k] != null) it[k] = String(src[k]); });
     if (TIPOS[it.tipo] && TIPOS[it.tipo].unica && !it.recarga) it.recarga = "Única";
     it.imageSrc = src.img || "";
     it._edit = true; it._new = true;
@@ -491,5 +503,5 @@ const ARM = (() => {
   document.addEventListener("click", e => { if (e.target.closest("[data-arm-cat]")) catOpen(); });
 
   function recoilReset() { let n = 0; LISTS.weapons.forEach(w => { if (w._rec || w._shot) { w._rec = 0; w._shot = false; n++; } }); if (n) renderList("weapons"); return n; }
-  return { view, edit, calc, pe, escudo, ESC, info, guide, refresh, catOpen, catClose, recoilReset, TIPOS, ACC, CATS, FAIXAS, MODELOS };
+  return { view, edit, calc, pe, escudoAtivo, novoEscudo, ESC, info, guide, refresh, catOpen, catClose, recoilReset, TIPOS, ACC, CATS, FAIXAS, MODELOS };
 })();

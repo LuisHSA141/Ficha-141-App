@@ -27,7 +27,7 @@ function resetForm(){
     else if(el.tagName!=="SELECT") el.value=el.dataset.def??"";
   });
   $("char-class").selectedIndex=0;$("char-race").selectedIndex=0;$("char-class2").selectedIndex=0;
-  rebuildSpec("");rebuildSub("");rebuildSpec2("");$("char-colete").value="Nenhum";$("char-escudo").value="";
+  rebuildSpec("");rebuildSub("");rebuildSpec2("");$("char-colete").value="Nenhum";
   setNat("US");setPortrait("");setBg("");
   INJ_PARTS.forEach(p=>$(p).classList.remove("injured"));
   for(const l in LISTS) LISTS[l]=[];
@@ -45,10 +45,10 @@ function apply(d){
   setSel("char-race",race);rebuildSub(sub,S["char-halo"]);
   setSel("char-class2",S["char-class2"]);rebuildSpec2(S["char-spec2"]);
   for(const id in I){const el=$(id);if(el&&el.hasAttribute("data-save")) el.value=I[id];}
-  // fichas antigas: "Bônus escudo" era um número. +2 vira escudo Leve, +4 vira Médio; outro valor vai para "Outros CA"
-  setSel("char-escudo",S["char-escudo"]);
-  if(S["char-escudo"]==null&&I["ac-bonus-shield"]!=null){const b=parseFloat(I["ac-bonus-shield"])||0;
-    if(b===2) $("char-escudo").value="Leve";else if(b===4) $("char-escudo").value="Médio";else if(b) $("ac-bonus-other").value=String((parseFloat($("ac-bonus-other").value)||0)+b);}
+  // fichas antigas: "Bônus escudo" era um número. +2 vira escudo Leve e +4 vira Médio (na lista de armas); outro valor vai para "Outros CA"
+  let escVelho=S["char-escudo"]||"";
+  if(!escVelho&&I["ac-bonus-shield"]!=null){const b=parseFloat(I["ac-bonus-shield"])||0;
+    if(b===2) escVelho="Leve";else if(b===4) escVelho="Médio";else if(b) $("ac-bonus-other").value=String((parseFloat($("ac-bonus-other").value)||0)+b);}
   setAnima(S["char-anima"]??I["char-anima"]??"");   // fichas antigas guardavam o animal em texto ("lobo")
   refreshColetes();setSel("char-colete",S["char-colete"]);
   if($("char-colete").selectedOptions[0]?.disabled) $("char-colete").value="Nenhum";
@@ -60,6 +60,7 @@ function apply(d){
   for(const l in LISTS){
     LISTS[l]=(Array.isArray(D[l])?D[l]:[]).map(src=>{const it=blank(l);FIELDS[l].forEach(f=>{if(src[f]!=null) it[f]=String(src[f]);});return it;});
   }
+  if(escVelho&&!LISTS.weapons.some(w=>w.tipo==="escudo")){const it=ARM.novoEscudo(escVelho);if(it) LISTS.weapons.push(it);}
   (Array.isArray(d.estados)?d.estados:[]).forEach(id=>{if(FX_BY[id]&&id!=="surpreendido") fxManual.add(id);});
   HABTXT=Object.assign({},d.habTexto||{});HABUSOS=Object.assign({},d.habUsos||{});if(window.DADOS) DADOS.carregar(d.dadosHist);if(window.INTER) INTER.carregar(d.interludio);
   if(window.CBT) CBT.load(d);
