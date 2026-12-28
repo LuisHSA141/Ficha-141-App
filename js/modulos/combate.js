@@ -32,6 +32,9 @@ const CBT = (() => {
     const add = (acoes, o) => { const set = setOf(acoes); if (set.size) out.push(Object.assign(o, { types: set })); };
     LISTS.weapons.forEach((w, i) => { if (!w._new && !w.local) add(w.acoes, { src: "ARMA", name: w.name || "ARMA", list: "weapons", i,
       info: ARM.info(w), desc: [w.traco, w.desc].filter(Boolean).join("\n") }); });
+    { const es = ARM.escudo($("char-escudo") ? $("char-escudo").value : ""); if (es) add("A", { src: "ESCUDO", name: "PANCADA DE ESCUDO " + es.tipo.toUpperCase(), i: -1,
+      info: `PRECISÃO ${es.prec >= 0 ? "+" : "−"}${Math.abs(es.prec)} // DANO ${es.dano} CONTUNDENTE // ATÉ 1,5M`,
+      desc: "O escudo também é uma arma. Com a sua Ação, você ataca um alvo a até 1,5m com ele, usando Força e a proficiência em Escudos." + (es.tipo === "Pesado" ? " Com o escudo pesado plantado, não dá para usar a Pancada." : "") }); }
     LISTS.equipment.forEach((e, i) => { if (!e._new && !e.local) add(e.acoes, { src: "EQUIPAMENTO", name: e.name || "EQUIPAMENTO", list: "equipment", i,
       info: [e.tipo, e.pe !== "" && e.pe != null && "P.E. " + String(e.pe).replace(".", ","), nz(e.qtdMax) && `UNIDADES ${nz(e.qtdAtual)}/${nz(e.qtdMax)}`, nz(e.cargasMax) && `CARGAS ${nz(e.cargasAtual)}/${nz(e.cargasMax)}`, nz(e.qty) > 1 && "×" + e.qty].filter(Boolean).join(" // "), desc: e.desc }); });
     LISTS.itens.forEach((e, i) => { if (!e._new && e.local !== "stash") add(e.acoes, { src: "ITEM DA MALETA", name: e.name || "ITEM", list: "itens", i,

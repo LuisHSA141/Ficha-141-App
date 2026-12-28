@@ -20,7 +20,7 @@ const ARM = (() => {
     pistola: { n: "Pistola", g: "fogo", faixa: "curta", semTroca: true,
       t: () => "Trocar para uma arma de mão não exige teste. Double tap: depois de atacar com uma pistola, você pode usar a Ação Bônus para fazer um segundo disparo com a mesma pistola. Esse disparo sofre Recuo normalmente." },
     revolver: { n: "Revólver", g: "fogo", faixa: "curta", semTroca: true, unicaPadrao: true,
-      t: () => "Trocar para uma arma de mão não exige teste. Calibre pesado de mão: num acerto crítico com um revólver, role um dado de dano a mais, além do dobro normal. A recarga de revólveres é Única, salvo se a arma ou um acessório disser outra coisa." },
+      t: () => "Trocar para uma arma de mão não exige teste. Calibre pesado de mão: num acerto crítico com um revólver, role um dado de dano a mais, além do dobro normal. A recarga de revólveres é Única, salvo se a arma ou um acessório disser outra coisa. Revólveres contam como pistolas em habilidades de classe, especializações, talentos e títulos que citam pistolas. O Double tap continua exclusivo das pistolas, exceto na Ruger LCR." },
     smg: { n: "Submetralhadora", g: "fogo", faixa: "curta",
       t: (P, M) => `Depois de fazer um ataque, você pode se deslocar ${Math.max(1, M.DEX)}m (mod. de Destreza, mínimo 1) sem gastar o seu Deslocamento.` },
     ar: { n: "Fuzil de Assalto", g: "fogo", faixa: "media",
@@ -72,7 +72,7 @@ const ARM = (() => {
 
   const CATS = ["Mira", "Cano", "Boca", "Trilho", "Grip", "Pente", "Empunhadura", "Coronha", "Gatilho"];
   const MAX_ACC = 5;
-  // fx: dano, troca, recarga (somam na CD), disp (soma), mul (multiplica), m (metros), pe (P.E., padrão 0,25)
+  // fx: dano, troca, recarga (somam na CD), disp (soma), mul (multiplica), m (metros), mMul (multiplica o alcance), pe (P.E., padrão 0,25)
   const ACC = {
     Mira: [
       { n: "Red Dot", g: "+1 de Precisão na faixa Curta", p: "Nenhuma", pc: "+1 na faixa Curta" },
@@ -83,7 +83,7 @@ const ARM = (() => {
     ],
     Cano: [
       { n: "Cano Longo", g: "+2 de dano e alcance +10m", p: "Troca +2", fx: { dano: 2, m: 10, troca: 2 } },
-      { n: "Cano Curto", g: "Troca -2 e Recarga -2", p: "-1 de Precisão e alcance -10m", fx: { troca: -2, recarga: -2, m: -10, pr: -1 } }
+      { n: "Cano Curto", g: "Troca -2 e Recarga -2", p: "-1 de Precisão e o alcance cai pela metade", fx: { troca: -2, recarga: -2, mMul: 0.5, pr: -1 } }
     ],
     Boca: [
       { n: "Supressor", g: "Disparar não revela a posição de quem está Escondido", p: "-2 de dano e alcance -10m", fx: { dano: -2, m: -10 } },
@@ -131,10 +131,17 @@ const ARM = (() => {
       slots: "Mira,Cano,Boca,Trilho,Grip,Pente,Coronha", traco: "Resistente. Não sofre defeitos com facilidade." }
   };
 
+  // escudos: cobertura que o operador carrega e também arma (Pancada). d = dado da Pancada, pe = P.E. como arma
+  const ESC = {
+    "Leve": { ca: 2, d: 6, pe: 0.75 },
+    "Médio": { ca: 4, d: 8, pe: 1.5 },
+    "Pesado": { ca: 4, d: 10, pe: 2 }
+  };
+  const ESC_TXT = d => `1d${d} + For (2d${d} no 5º, 3d${d} no 17º)`;
   const ESCUDOS = [
-    ["Leve", "Cobertura parcial (+2)"],
-    ["Médio", "Cobertura de três quartos (+4)"],
-    ["Pesado", "Três quartos (+4). Com uma Ação Bônus, você pode plantar o escudo: ele vira cobertura total contra ataques da frente, mas seu Deslocamento cai para 0 e você não pode atacar até levantar o escudo de novo, também com uma Ação Bônus. Enquanto o escudo estiver plantado, o operador não pode ser empurrado."]
+    ["Leve", "Cobertura parcial (+2)", ESC_TXT(6), "0,75"],
+    ["Médio", "Cobertura de três quartos (+4)", ESC_TXT(8), "1,5"],
+    ["Pesado", "Três quartos (+4). Com uma Ação Bônus, você pode plantar o escudo: ele vira cobertura total contra ataques da frente, mas seu Deslocamento cai para 0 e você não pode atacar até levantar o escudo de novo, também com uma Ação Bônus. Enquanto o escudo estiver plantado, o operador não pode ser empurrado.", ESC_TXT(10), "2"]
   ];
 
   // ---------------- utilidades ----------------
@@ -185,8 +192,8 @@ const ARM = (() => {
     return out.slice(0, maxAcc(w));
   }
   function fxSum(w) {
-    const s = { dano: 0, troca: 0, recarga: 0, disp: 0, mul: 1, m: 0, pe: 0, pr: 0 };
-    equipped(w).forEach(a => { const f = a.fx || {}; s.dano += f.dano || 0; s.pr += f.pr || 0; s.troca += f.troca || 0; s.recarga += f.recarga || 0; s.disp += f.disp || 0; s.m += f.m || 0; s.pe += f.pe != null ? f.pe : 0.25; if (f.mul) s.mul *= f.mul; });
+    const s = { dano: 0, troca: 0, recarga: 0, disp: 0, mul: 1, m: 0, mMul: 1, pe: 0, pr: 0 };
+    equipped(w).forEach(a => { const f = a.fx || {}; s.dano += f.dano || 0; s.pr += f.pr || 0; s.troca += f.troca || 0; s.recarga += f.recarga || 0; s.disp += f.disp || 0; s.m += f.m || 0; s.pe += f.pe != null ? f.pe : 0.25; if (f.mul) s.mul *= f.mul; if (f.mMul) s.mMul *= f.mMul; });
     return s;
   }
 
@@ -231,7 +238,7 @@ const ARM = (() => {
     if (fk && FAIXAS[fk]) {
       const F = FAIXAS[fk];
       if (fk === "corpo") alc = N(w.metros) ? `${F.n} (${N(w.metros)}m)` : F.n;
-      else { const m = Math.max(0, (N(w.metros) || F.m) + fx.m); alc = `${F.n} (${m}m)`; }
+      else { const m = Math.max(0, Math.round(((N(w.metros) || F.m) + fx.m) * fx.mMul * 10) / 10); alc = `${F.n} (${m}m)`; }
     } else if (w.range) alc = w.range;
     // recarga e troca (CD)
     let rec = "";
@@ -256,6 +263,12 @@ const ARM = (() => {
     return { T, dm, disp, alc, rec, tro, pe, fx, branca, acc: equipped(w), aljava: !!(T && T.aljava), prec, prAttr, prAttrLbl, precCond };
   }
   const pe = w => calc(w).pe;
+  // escudo escolhido na ficha: C.A., P.E. (como arma) e a Pancada com o dano do nível
+  function escudo(tipo, C = ctx()) {
+    const e = ESC[tipo]; if (!e) return null;
+    const n = 1 + ESCALA.branca.filter(l => C.lvl >= l).length, f = C.mods.FOR || 0;
+    return { tipo, ca: e.ca, pe: e.pe, dano: `${n}d${e.d}` + (f ? ` ${f > 0 ? "+" : "−"} ${Math.abs(f)}` : ""), prec: C.prof + f };
+  }
 
   // ---------------- cartão (visualização) ----------------
   function view(w, i, actsHTML, nameHTML) {
@@ -389,7 +402,7 @@ const ARM = (() => {
     const tr = rows => rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
     return `<details class="wguia"><summary>▸ GUIA DAS ARMAS // REGRAS DE CONSULTA</summary>
       <h4>Faixas de alcance</h4><table>${tr(FAIXA_ORD.map(k => [FAIXAS[k].n, FAIXAS[k].d]))}</table>
-      <p>Atirar uma faixa além da faixa da arma dá Desvantagem, e o dano perde 1 dado. Duas faixas além não é possível, salvo com habilidades ou talentos, como o Atirador Aguçado.</p>
+      <p>O alcance de uma arma é o limite da faixa dela, a menos que um acessório ou traço o mude, como o Cano curto. Atirar além do alcance da arma, até o fim da faixa seguinte, dá Desvantagem, e o dano perde 1 dado. Mais longe que isso não é possível, salvo com habilidades ou talentos, como o Atirador Aguçado.</p>
       <h4>Escala de dano</h4>
       <p>Armas de fogo e arcos ganham 1 dado no 5º, 11º e 17º nível. Armas brancas ganham 1 dado só no 5º e no 17º (o Ataque Extra do CaC cobre o 11º). Em armas com dois tipos de dado, só o principal escala. O bônus fixo não escala. <b>A ficha já faz essa conta: escreva o dano do 1º nível.</b></p>
       <h4>Tipagens (com a sua Proef atual: +${C.prof})</h4>
@@ -397,7 +410,9 @@ const ARM = (() => {
       <p><b>Arcos (regra geral):</b> ${E(ARCO_REGRA)}</p>
       <h4>Armas brancas</h4><table><tr><th>Tipagem</th><th>Base</th><th>5º</th><th>17º</th></tr>${tr([["Leve", "1d8", "2d8", "3d8"], ["Média", "2d6", "3d6", "4d6"], ["Pesada", "2d8", "3d8", "4d8"], ["Manopla leve", "1d6", "2d6", "3d6"]].map(r => r.map((c, j) => j ? c + " + mod" : c)))}${tr([["Manopla média", "1d10 + For", "2d10 + For", "3d10 + For"], ["Manopla pesada", "2d8 + For", "3d8 + For", "4d8 + For"]])}</table>
       <p>O "mod" é Força ou Destreza: Força para as médias e pesadas, e qualquer um dos dois para as leves e as manoplas leves, salvo quando a ficha da arma indicar outra coisa.</p>
-      <h4>Escudos</h4><p>Funcionam como cobertura que o operador carrega, e só protegem contra ataques da frente.</p><table>${tr(ESCUDOS)}</table>
+      <h4>Escudos</h4><p>Funcionam como cobertura que o operador carrega, e só protegem contra ataques da frente.</p><table><tr><th>Escudo</th><th>Efeito</th><th>Pancada</th><th>P.E.</th></tr>${tr(ESCUDOS)}</table>
+      <p><b>Pancada de escudo:</b> o escudo também é uma arma. Com a sua Ação, você ataca um alvo a até 1,5m com ele, usando Força e a proficiência em Escudos. O dano é contundente e sobe nos mesmos níveis das armas brancas. Com o escudo pesado plantado, não dá para usar a Pancada.</p>
+      <p><b>Custo em P.E.:</b> por ser arma, o escudo custa P.E. como as outras armas, e o bônus de Força no P.E. das armas também vale para ele.</p>
       <p>O escudo não acumula com a cobertura do cenário (use a maior). Disparar uma arma com uma mão enquanto empunha um escudo é feito com Desvantagem.</p>
       <h4>Acessórios</h4><p>Até 5 por arma (o AR-15 aceita 6), um por categoria, apenas nas categorias que a arma aceita. Cada um soma +0,25 de P.E., salvo quando indicado. Na Recarga e na Troca, número negativo deixa o teste mais fácil (a CD cai). Bônus de Precisão de miras não se acumulam. Acessórios não escalam com o nível.</p>
       <h4>Kits de Conversão</h4><p>Peças raras que mudam a natureza da arma (tipo, modo, dano ou comportamento). Um por arma. O kit substitui os valores indicados nele e não ocupa espaço de acessório, mas pode bloquear categorias. Instalação: descanso longo e teste de Tecnologia (CD 13); na falha o kit não é perdido. O Armeiro instala e remove sem teste.</p>
@@ -476,5 +491,5 @@ const ARM = (() => {
   document.addEventListener("click", e => { if (e.target.closest("[data-arm-cat]")) catOpen(); });
 
   function recoilReset() { let n = 0; LISTS.weapons.forEach(w => { if (w._rec || w._shot) { w._rec = 0; w._shot = false; n++; } }); if (n) renderList("weapons"); return n; }
-  return { view, edit, calc, pe, info, guide, refresh, catOpen, catClose, recoilReset, TIPOS, ACC, CATS, FAIXAS, MODELOS };
+  return { view, edit, calc, pe, escudo, ESC, info, guide, refresh, catOpen, catClose, recoilReset, TIPOS, ACC, CATS, FAIXAS, MODELOS };
 })();

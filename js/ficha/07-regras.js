@@ -128,7 +128,10 @@ function updateCombat(mods){
   let dex=mods.DEX;if(c.maxDex!==null&&dex>c.maxDex) dex=c.maxDex;
   const base=c.addDex?c.ac+dex:c.ac;
   const RD=raceData(),raceAc=((RD.sub&&RD.sub.ac)||0)+((RD.anima&&RD.anima.ac)||0);
-  const ac=base+num("ac-bonus-shield")+num("ac-bonus-other")+raceAc;
+  const escd=ARM.escudo($("char-escudo").value);
+  const ac=base+(escd?escd.ca:0)+num("ac-bonus-other")+raceAc;
+  const ei=$("escudoInfo");ei.classList.toggle("hidden",!escd);
+  if(escd) ei.innerHTML=`ESCUDO <b>${escd.tipo.toUpperCase()}</b> // C.A. <b>+${escd.ca}</b> // P.E. <b>${String(escd.pe).replace(".",",")}</b> (COMO ARMA)<br>PANCADA: PRECISÃO <b>${fmt(escd.prec)}</b> // DANO <b>${escd.dano}</b> CONTUNDENTE // ATÉ 1,5M // AÇÃO`+(escd.tipo==="Pesado"?"<br>COM O ESCUDO PLANTADO, NÃO DÁ PARA USAR A PANCADA":"");
   $("char-ac").textContent=ac;
   const haloDis=RD.sub&&RD.sub.stealthDis&&!(RD.halo&&RD.halo.noStealthDis);
   $("stealth-disadvantage-indicator").classList.toggle("hidden",!(c.stealthDisadvantage||haloDis));
@@ -153,6 +156,7 @@ function totals(peStr=0){
   let peW=0,peE=0,cg=0;
   // equipado: conta P.E. // na maleta: pesa 2 × P.E. na Carga // no Stash: não conta nada
   LISTS.weapons.forEach(w=>{const L=w.local||"";if(!L) peW+=ARM.pe(w);else if(L==="mal") cg+=2*ARM.pe(w);});
+  const escP=ARM.ESC[$("char-escudo").value];if(escP) peW+=escP.pe;   // o escudo custa P.E. como arma
   LISTS.equipment.forEach(e=>{const L=e.local||"";if(!L){peE+=nz(e.pe);cg+=(nz(e.qty)||1)*nz(e.carga);}else if(L==="mal") cg+=2*nz(e.pe);});
   LISTS.itens.forEach(e=>{if(e.local!=="stash") cg+=(nz(e.qty)||1)*nz(e.carga);});
   const cover=Math.min(peW,peStr);   // a Força cobre parte do P.E. das armas
