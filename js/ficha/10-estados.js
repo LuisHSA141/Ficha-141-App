@@ -221,12 +221,33 @@ $("fxPanel").addEventListener("click",e=>{if(e.target.id==="fxPanel") fxPanel(fa
 $("fxClear").onclick=()=>{if(!fxManual.size){sfx("errado");return;}fxManual.clear();sfx("fechar");changed();};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fxopen]");if(b) fxPanel(true,b.dataset.fxopen);});
 $("fxVisToggle").checked=FX.visual;
+// ---- cor da interface: presets + personalizado ----
+let temaAnterior=document.documentElement.dataset.theme||"";
+const corAtual=v=>{const c=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return /^#[0-9a-f]{6}$/i.test(c)?c:"#888888";};
+function lerCustom(){try{return JSON.parse(store.get(THEME_CUSTOM_KEY)||"null");}catch(e){return null;}}
+function capturaCores(){const c={};TEMA_CAMPOS.forEach(([k])=>c[k]=corAtual("--"+k));return c;}
+function desenhaCampos(c){
+  $("temaCampos").innerHTML=TEMA_CAMPOS.map(([k,n])=>`<label class="tema-c"><input type="color" data-tc="${k}" value="${esc(c[k])}"><span>${esc(n)}</span></label>`).join("");
+}
 function setTheme(t){
+  if(t!=="custom"){aplicaTemaVars(null);temaAnterior=t||"";}
+  // primeira vez no personalizado: começa das cores do tema que estava ativo
+  if(t==="custom"&&!lerCustom()) store.set(THEME_CUSTOM_KEY,JSON.stringify(capturaCores()));
   if(t) document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme;
+  if(t==="custom"){const c=lerCustom();aplicaTemaVars(c);desenhaCampos(c);}
   store.set(THEME_KEY,t||"");
-  document.querySelectorAll(".th").forEach(b=>b.classList.toggle("on",b.dataset.th===(t||"")));
+  $("temaSel").value=t||"";$("temaCustom").hidden=t!=="custom";
   drawRadar();
 }
-document.querySelectorAll(".th").forEach(b=>b.onclick=()=>{sfx("clique");setTheme(b.dataset.th);toast("COR DA INTERFACE: "+b.textContent.trim());});
-document.querySelectorAll(".th").forEach(b=>b.classList.toggle("on",b.dataset.th===(document.documentElement.dataset.theme||"")));
+$("temaSel").addEventListener("change",e=>{sfx("clique");setTheme(e.target.value);toast("COR DA INTERFACE: "+e.target.selectedOptions[0].textContent.toUpperCase());});
+$("temaCustom").addEventListener("input",e=>{const i=e.target.closest("[data-tc]");if(!i) return;const c=lerCustom()||capturaCores();c[i.dataset.tc]=i.value;store.set(THEME_CUSTOM_KEY,JSON.stringify(c));aplicaTemaVars(c);});
+$("temaCustom").addEventListener("change",e=>{if(e.target.closest("[data-tc]")) drawRadar();});
+$("temaDoAtual").onclick=()=>{
+  // pega as cores do último preset usado como ponto de partida
+  aplicaTemaVars(null);
+  if(temaAnterior) document.documentElement.dataset.theme=temaAnterior; else delete document.documentElement.dataset.theme;
+  const c=capturaCores();document.documentElement.dataset.theme="custom";
+  store.set(THEME_CUSTOM_KEY,JSON.stringify(c));aplicaTemaVars(c);desenhaCampos(c);drawRadar();sfx("clique");
+};
+(()=>{const t=document.documentElement.dataset.theme||"";$("temaSel").value=t;if(t==="custom"){const c=lerCustom();if(c){desenhaCampos(c);$("temaCustom").hidden=false;}}})();
 $("fxVisToggle").onchange=e=>{FX.visual=e.target.checked;store.set("ficha141_fxvis",FX.visual?"1":"0");applyFx();};

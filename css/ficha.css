@@ -30,6 +30,14 @@ img{-webkit-user-drag:none}
   --acc:#c8862a;--acc2:#8e5c1b;--acc-lt:#ffd08a;--txt:#e2dccf;--txt2:#bab09f;
   --acc-rgb:200 134 42;--acc2-rgb:142 92 27;--panel-rgb:18 12 5;--inset-rgb:13 9 4;--bg-rgb:10 7 3;--item-rgb:29 20 8;--itemw-rgb:42 28 10;--spec:#e6b77a;
 }
+:root[data-theme="pipboy"]{
+  --bg:#020904;--panel:#041208;--panel2:#05170a;--inset:#030d06;--hover:#0a2a12;--hov2:#071d0d;--hov3:#0d3316;--sel:#08220f;--deep:#010603;
+  --line:#1d5a2c;--line2:#164522;--line3:#11351a;--btn:#1f6b33;--corner:#2fbf55;
+  --dim:#5fa070;--dim2:#447a52;--dim3:#2d5237;
+  --acc:#33e85f;--acc2:#1f9a3c;--acc-lt:#a8ffbc;--txt:#c6f7d1;--txt2:#97d6a6;
+  --acc-rgb:51 232 95;--acc2-rgb:31 154 60;--panel-rgb:4 18 8;--inset-rgb:3 13 6;--bg-rgb:2 9 4;--item-rgb:7 30 13;--itemw-rgb:10 42 18;--spec:#8ff5a8;
+  --amber:#b9e85a;
+}
 :root[data-theme="ciano"]{
   --bg:#030809;--panel:#061012;--panel2:#081416;--inset:#050c0d;--hover:#0b2226;--hov2:#09181b;--hov3:#0f2b30;--sel:#0a1c1f;--deep:#020506;
   --line:#1f454b;--line2:#18363b;--line3:#132a2e;--btn:#24555c;--corner:#3a8a96;
@@ -2015,3 +2023,9 @@ body.fx-fos .fx-fos-vinheta{display:block;inset:0;border-radius:28px;
 .mst-aj{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .mst-aj label{display:grid;gap:3px}.mst-aj small{font-size:8px;letter-spacing:.16em;color:var(--dim)}.mst-aj .in{text-align:center}
 @container (max-width:520px){.mst-arma-row{grid-template-columns:minmax(0,1fr) auto}.mst-arma-row .in:not(:first-child){grid-column:1}.mst-prop-row{grid-template-columns:minmax(0,1fr) auto}.mst-prop-row .sel{grid-column:1/-1}.mst-aj{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* cor da interface: lista + personalizado */
+.tema-f{margin-bottom:8px}
+.tema-custom{margin:0 0 14px;padding:10px;border:1px solid var(--line2);background:var(--inset)}
+.tema-cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-bottom:8px}
+.tema-c{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line2);background:var(--panel);font-size:10px;letter-spacing:.08em;color:var(--txt2);cursor:pointer}
+.tema-c input[type=color]{flex:none;width:34px;height:26px;padding:0;border:1px solid var(--line);background:none;cursor:pointer}
